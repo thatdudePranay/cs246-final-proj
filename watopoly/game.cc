@@ -4,7 +4,7 @@ using namespace std;
 
 export class Game{
     Board board; 
-    vector<unqiue_ptr<Player>> players;
+    vector<unique_ptr<Player>> players;
     TurnController turnController;
     RandomGenerator randomGenerator;
     Economy economy; 
