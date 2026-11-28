@@ -1,8 +1,10 @@
 export module Game;
 
+import Subject;
+
 using namespace std;
 
-export class Game{
+export class Game : public Subject {
     Board board; 
     vector<unique_ptr<Player>> players;
     TurnController turnController;
