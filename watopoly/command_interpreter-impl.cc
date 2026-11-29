@@ -95,6 +95,7 @@ void CommandInterpreter::interpret(const string &line) {
         }
     } else if (cmd == "bankrupt") {
         game.bankrupt();
+        // must check if the player has less money than they must give
 
     } else if (cmd == "assets") {
         game.assets();
