@@ -11,7 +11,7 @@ void Subject::attach(Observer *o) {
 void Subject::detach(Observer *o) {
     observers.erase(
         remove(observers.begin(), observers.end(), o),
-        observers.end();
+        observers.end()
     );
 }
 
