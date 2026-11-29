@@ -3,6 +3,13 @@ export module Board;
 import <vector>;
 import <memory>;
 import Square;
+import AcademicBuilding;
+import Residence;
+import Gym;
+import CollectOsap;
+import PayTuition;
+import GooseNesting;
+import CoopFee;
 
 using namespace std;
 

@@ -30,4 +30,7 @@ export class Game : public Subject, public GameContext {
         void sendToTims(Player &player); 
         void awardMoney(Player &player, int amount);
         void requestPayment(Player &player, int amount);
+        int countResidencesOwned(const Player &player) const override;
+        int countGymsOwned(const Player &player) const override; 
+        int rollDie() override;
 };
