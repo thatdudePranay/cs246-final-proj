@@ -17,9 +17,16 @@ void Game::nextTurn();
 void Game::movePlayer(Player &player, int steps) {
     // update the player posn 
     // update game state
+    // osap collection if past "go"
+
+    // performing a given action at a square
+    // Square &destination = board.getSquare(player.getPosition());
+    // destination.action(*this, player);
+
     notifyObservers(); // need to do this after all events like purchases etc
 }
-void Game::sendToTims(Player &player) {
+void Game::sendToTims(Player &player) {}
 
-}
+void Game::awardMoney(Player &player, int amount) {}
+void Game::requestPayment(Player &player, int amount) {}
 

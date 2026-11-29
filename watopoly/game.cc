@@ -1,10 +1,11 @@
 export module Game;
 
+import GameContext;
 import Subject;
 
 using namespace std;
 
-export class Game : public Subject {
+export class Game : public Subject, public GameContext {
     Board board; 
     vector<unique_ptr<Player>> players;
     TurnController turnController;
@@ -27,4 +28,6 @@ export class Game : public Subject {
         void nextTurn();
         void movePlayer(Player &player, int steps);
         void sendToTims(Player &player); 
+        void awardMoney(Player &player, int amount);
+        void requestPayment(Player &player, int amount);
 };
