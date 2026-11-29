@@ -5,7 +5,7 @@ using namespace std;
 Ownable::Ownable(const string &name, int position, int purchaseCost) 
     : Square{name, position}, owner{nullptr}, purchaseCost{purchaseCost}, mortgaged{false} {}
 
-Player *Ownable::getOwener() const {
+Player *Ownable::getOwner() const {
     return owner;
 }
 
