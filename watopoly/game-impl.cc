@@ -1,7 +1,14 @@
 module Game;
 
+using namespace std;
+
 // rn players{] intializes an empty vector , not a vecotr of player objects btw
 Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{}, economy{}, activeAuction{} {}
+
+void Game::addPlayer(const string &name, char piece) {
+    players.push_back(make_unique<Player>(name, piece));
+    turnController.addPlayer(*players.back());
+}
 
 void Game::roll() {
     int die1 = randomGenerator.randomInt(1,6);
@@ -10,10 +17,39 @@ void Game::roll() {
 }
 
 void Game::roll(int die1, int die2) { 
-    // Handle supplied vals testing and asks turncontroller about tims and double rulls, if player m0oves call movePlayer 
+    // Handle supplied vals testing and asks turncontroller about tims and double rulls, if player m0oves call movePlayer
+    
+    Player &current = *players[turnController.getCurrentPlayerIndex()];
+    int result = turnController.processRoll(die1, die2);
+
+    if (result == -1) {
+        // Third double roll, no movement and send to jail
+        sendToTims(current); 
+    } else {
+        // 0 or 1, so we move and resolve the square action
+        movePlayer(current, die1 + die2);
+    }
 }
 
-void Game::nextTurn();
+void Game::nextTurn() {
+    // Basically it'll do this:
+    // 1. is the player allowed to finish? i.e. they have no more rolls required and no pending decisions
+    // 2. tell TurnController using advanceTurn()
+
+    if (turnController.rollAllowed()) {
+        // Tell the user to roll and move and do whatever
+        // call movePlayer
+        return;
+    }
+
+    // Then here we'll have to check for pending pruchases, payments, auction turns, etc
+    // do smthn like Player &current = *players[turnController.getCurrentPlayerIndex()]
+    //      to get the current player object to check
+
+    // Now we call turnController to advance the turn
+    turnController.advanceTurn();
+}
+
 void Game::movePlayer(Player &player, int steps) {
     // update the player posn 
     // update game state
@@ -25,6 +61,7 @@ void Game::movePlayer(Player &player, int steps) {
 
     notifyObservers(); // need to do this after all events like purchases etc
 }
+
 void Game::sendToTims(Player &player) {}
 
 void Game::awardMoney(Player &player, int amount) {}

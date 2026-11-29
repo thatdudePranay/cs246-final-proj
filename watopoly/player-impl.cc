@@ -8,24 +8,25 @@ Player::Player(const string& name, char piece): name{name}, piece{piece},
     cash{1500}, position{0}, timsCups{0}, 
     inTimsLine{false}, turnsInTimsLine{0}, bankrupt{false} {}
 
+// constructor for when we load a game up woot woot
 Player::Player(const string& name, char piece, int cash, int position,
-    int timsCups, bool inTimsLine, int turnsInTimsLine, bool bankrupt): name{name}, piece{piece},
+    int timsCups, bool inTimsLine, int turnsInTimsLine): name{name}, piece{piece},
     cash{cash}, position{position}, timsCups{timsCups},
-    inTimsLine{inTimsLine}, turnsInTimsLine{turnsInTimsLine}, bankrupt{bankrupt} {
-        totalTimsCups += timsCups;
-    }
+    inTimsLine{inTimsLine}, turnsInTimsLine{turnsInTimsLine}, bankrupt{false} {
+    totalTimsCups += timsCups;
+}
 
 Player::~Player() {
-    totalTimsCup -= timsCup;
+    totalTimsCups -= timsCups;
 }
 
 const string &Player::getName() const {return name;}
 char Player::getPiece() const {return piece;}
 int Player::getCash() const {return cash;}
 int Player::getPosition() const {return position;}
-int Player::getTimsCup() const {return timsCups;}
+int Player::getTimsCups() const {return timsCups;}
 bool Player::getInTimsLine() const {return inTimsLine;}
-int Player::getTurnsInTimsLine() const {return turnsInTimesLine;}
+int Player::getTurnsInTimsLine() const {return turnsInTimsLine;}
 bool Player::getBankrupt() const {return bankrupt;}
 int Player::getTotalTimsCups() {return totalTimsCups;}
 
@@ -36,15 +37,18 @@ bool Player::payMoney(int amount) {
     cash -= amount;
     return true;
 }
+void Player::setBankrupt(bool status) {bankrupt = status;}
 
-void Player::receiveCup() {
+bool Player::receiveCup() {
+    if (totalTimsCups >= 4) return false;
     timsCups++; 
     totalTimsCups++;
+    return true;
 }
 
 bool Player::useCup() {
     if (timsCups == 0) return false;
-    timsCup--;
+    timsCups--;
     totalTimsCups--;
     return true;
 }
@@ -56,13 +60,13 @@ void Player::enterTimsLine() {
 }
 
 void Player::recordFailedTimsRoll() {
-    ++turnsInTimesLine;
+    ++turnsInTimsLine;
 }
 
 void Player::leaveTimsLine() {
     inTimsLine = false;
-    turnsInTimesLine = 0;
+    turnsInTimsLine = 0;
 }
 
 // Needs to be implemented after board is made
-int calculateNetWorth(const Board& board) const;
+// int calculateNetWorth(const Board& board) const;
