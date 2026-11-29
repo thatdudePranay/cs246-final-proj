@@ -28,17 +28,17 @@ export class TurnController {
         // Helper to stop from rolling, for e.g. if u land on a square that sends u to tims
         void stopRolling();
 
-        // Return -1 if the player goes to Tims, 0 if the player advances, 1 is the player rolls again
+        // Return -1 if the player goes to Tims, 0 if the player advances, 1 is the player rolls again (use the consts ig)
         int processRoll(int die1, int die2);
 
-        // Game owns the players; these pointers only let us track turns.
+        // Game owns the players, these pointers only let us track turns
         void addPlayer(Player &player);
 
-        // Selects the next nonbankrupt player and resets turn state.
+        // Selects the next nonbankrupt player and resets turn state
         void advanceTurn();
 
         // Only call when the current player is already in DC Timsline
-            // 0: stays in Tims Line; turn ends
+            // 0: stays in Tims Line, turn ends
             // 1: leaves and moves by the dice total
             // 2: third failed roll, must pay or use a cup, then move
         int resolveTimsRoll(Player &player, int die1, int die2);
