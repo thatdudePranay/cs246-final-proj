@@ -25,7 +25,7 @@ export class Player{
     Player(const string& name, char piece, int cash, int position,
         int timsCups, bool inTimsLine, int turnsInTimsLine);
 
-    // Need custom destructor to decrement static totalTimsCup on destruction, also delete copy/move
+    // Need custom destructor to decrement static totalTimsCups on destruction, also delete copy/move
     ~Player();
     Player(const Player&) = delete;
     Player& operator=(const Player&) = delete;
@@ -37,7 +37,7 @@ export class Player{
     char getPiece() const;
     int getCash() const;
     int getPosition() const;
-    int getTimsCup() const;
+    int getTimsCups() const;
     bool getInTimsLine() const;
     int getTurnsInTimsLine() const;
     bool getBankrupt() const;
@@ -47,9 +47,10 @@ export class Player{
     void setPosition(int newPosition);
     void receiveMoney(int amount);
     bool payMoney(int amount); // False if player lacks cash
+    void setBankrupt(bool status);
 
     // Cup usage/gainage
-    void receiveCup();
+    bool receiveCup(); // False if the game already has four cups
     bool useCup();
 
     // Functions that Player owns to do tims stuff
@@ -58,5 +59,5 @@ export class Player{
     void leaveTimsLine();
 
     // Needs to be implemented after board is made
-    int calculateNetWorth(const Board& board) const;
+    // int calculateNetWorth(const Board& board) const;
 };
