@@ -10,6 +10,8 @@ export class GameContext {
     virtual void requestPayment(Player &player, int amount) = 0;
 
     //define what other square specfic possible moves here later on
-
+    virtual int countResidencesOwned(const Player &player) const = 0;
+    virtual int countGymsOwned(const Player &player) const = 0;
+    virtual int rollDie() = 0;
     virtual ~GameContext() = default;
 };
