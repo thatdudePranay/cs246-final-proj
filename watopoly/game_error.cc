@@ -8,8 +8,8 @@ export class GameError {
     string errorMessage;
 
     public:
-        GameError(const string &message) : message{message} {}
+        GameError(const string &message) : errorMessage{message} {}
         string what() const { 
             return errorMessage; 
         }
-}
+};
