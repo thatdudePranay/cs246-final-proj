@@ -47,12 +47,16 @@ bool Auction::isOver() const {
 }
 
 void Auction::placeBid (Player &player, int amount) {
+    /*
     if (&player != getBidder()) {
         throw GameError{"Please bid at your turn, " + player.getName() + "."};
     }
+    */
+
     if (amount <= highestBid) {
         throw GameError{"Please bid an amount higher than $" + to_string(highestBid) + "."};
     }
+    
     if (amount > player.getCash()) {
         throw GameError{"Please bid an amount of money that you have ($" + to_string(player.getCash()) + ")."};
     }
@@ -62,12 +66,11 @@ void Auction::placeBid (Player &player, int amount) {
 }
 
 void Auction::withdraw(Player &player) {
-    if(&player != getBidder()) {
-        throw GameError{"Please wait your turn, " + player.getName() + "."};
-    }
+    /*
     if (&player == highestBidder) {
         throw GameError{"You may not withdraw as your bid is the highest, " + player.getName() + "."};
     }
+    */
 
     bidders.erase(bidders.begin() + turn); // erase only takes an iterator value so we can't just use turn
     
@@ -81,11 +84,13 @@ void Auction::withdraw(Player &player) {
     // if last person left also withdraws, just return and don't bother moving to next person:
     if (bidders.size() == 0) { return; }
 
+    /*
     // if bidder is highest bidder --> should be a useless check anyway since isOver will return true
     if(bidders[turn] == highestBidder && bidders.size() > 1) {
         turn++;
         turn %= bidders.size();
     }
+    */
 
 }
 
