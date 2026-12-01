@@ -93,4 +93,41 @@ bool SaveManager::save(Game &game, const string &filename, ostream &out) {
 
 }
 
-void load(Game &game, const string &filename); 
+void load(Game &game, const string &filename, ostream &out) {
+
+    // getting the file to save the code in
+
+    ifstream file{filename};
+    if(!file) {
+        out << "Could not open " << filename << "." << endl;
+        return false;
+    }
+
+    // loading the players from the file
+
+    int numPlayers;
+    file >> numPlayers;
+
+    for (int i = 0; i < numPlayers) {
+        string name;
+        char piece;
+        int timsCups;
+        int cash;
+        int position;
+        bool inTimsLine = false;
+        int turnsInTimsLine = 0;
+
+        file >> name >> piece >> timsCups >> cash >> position;
+
+        if (position == 10) {
+            int inLine;
+            file >> inLine
+            if (inLine == 1) {
+                inTimsLine = true;
+                file >> turnsInTimsLine;
+            }
+        }
+        
+        
+    }
+} 
