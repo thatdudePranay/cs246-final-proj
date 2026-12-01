@@ -1,6 +1,6 @@
 module Auction;
 
-import GameError;
+// import GameError;
 import <sstream>;
 import <string>;
 
@@ -47,53 +47,19 @@ bool Auction::isOver() const {
 }
 
 void Auction::placeBid (Player &player, int amount) {
-    /*
-    if (&player != getBidder()) {
-        throw GameError{"Please bid at your turn, " + player.getName() + "."};
-    }
-    */
-
-    if (amount <= highestBid) {
-        throw GameError{"Please bid an amount higher than $" + to_string(highestBid) + "."};
-    }
-
-    if (amount > player.getCash()) {
-        throw GameError{"Please bid an amount of money that you have ($" + to_string(player.getCash()) + ")."};
-    }
+    
     highestBid = amount;
     highestBidder = &player;
     nextBidder();
 }
 
 void Auction::withdraw(Player &player) {
-    /*
-    if (&player == highestBidder) {
-        throw GameError{"You may not withdraw as your bid is the highest, " + player.getName() + "."};
-    }
-    */
 
     bidders.erase(bidders.begin() + turn); // erase only takes an iterator value so we can't just use turn
     
     // since bidder's been erased, turn does not need to be changed unless turn is at last bidder 
     // since no bidder supercedes, the count must reset to 0 as if it were a circle
     if (turn == bidders.size()) { turn = 0; }
-    
-
-    // the following code is kinda useless but is there just in case isOver doesn't work
-
-
-    /*
-
-    // if last person left also withdraws, just return and don't bother moving to next person:
-    if (bidders.size() == 0) { return; }
-
-    // if bidder is highest bidder --> should be a useless check anyway since isOver will return true
-    if(bidders[turn] == highestBidder && bidders.size() > 1) {
-        turn++;
-        turn %= bidders.size();
-    }
-
-    */
 
 }
 
@@ -114,28 +80,31 @@ void Auction::bidding(istream &in, ostream &out) {
 
         string line;
         if (!getline(in, line)) {
-            throw GameError{"No input provided during auction."}; // this must be addressed in the catch block of whatever file calls auction
+            out << endl << "No more input, so " << property.getName() << " will stay with the bank." << endl;
+            return;
         }
         istringstream iss{line};
         string word;
         iss >> word;
 
-        try {
-            if (word == "withdraw") {
-                withdraw(bidder);
-                out << bidder.getName() << " has withdrawn." << endl;
+        if (word == "withdraw") {
+            withdraw(bidder);
+            out << bidder.getName() << " has withdrawn." << endl;
+        } else {
+            istringstream num{word};
+            int amt;
+
+            if (!(num >> amt)) {
+                out << "Enter a number to bid or withdraw." << endl;
+            } else if (amt <= highestBid) {
+                out << "Please bid an amount higher than $" << highestBid << "." << endl;
+            } else if (amt > bidder.getCash())
+                out << "Please bid an amount of money that you have ($" << bidder.getCash() << ")." << endl;
             } else {
-                istringstream num{word};
-                int amt;
-                if (num >> amt) {
-                    placeBid(bidder, amt);
-                } else {
-                    out << "Enter a number to bid or withdraw." << endl;
-                }
+                placeBid(bidder, amt);
             }
-        } catch (GameError &e) { // if issues with withdraw or placeBid
-            out << e.what() << endl;
         }
+        
 
     }
 

@@ -3,7 +3,6 @@ module CommandInterpreter;
 import <iostream>;
 import <sstream>;
 import <string>;
-import GameError;
 
 using namespace std;
 
@@ -19,12 +18,8 @@ void CommandInterpreter::run() {
         if (!getline(in, line)) {
             break;
         }
-
-        try {
-            interpret(line);
-        } catch (GameError &e) { // if command cannot be interpreted, throw an error using GameError object
-            out << e.what() << endl;
-        }
+        
+        interpret(line);
     }
 
     if (game.isOver() == true) {
