@@ -10,7 +10,7 @@ export class Square {
     string name;
     int position;
 
-  public:
+  public: 
     Square(const string &name, int position);
     string getName() const;
     int getPosition() const;

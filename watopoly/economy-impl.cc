@@ -1,10 +1,12 @@
 module Economy;
 
+import <vector>;
+
 using namespace std;
 
-bool Economy::tryPayment(Player &payer, int amount, Player *creditor = nullptr) {
+bool Economy::tryPayment(Player &payer, int amount, Player *creditor) {
     // If you cannot pay, return false, caller will begin bankruptcy procedure
-    if (!buyer.payMoney(amount)) {
+    if (!payer.payMoney(amount)) {
         return false;
     }
 
@@ -12,7 +14,7 @@ bool Economy::tryPayment(Player &payer, int amount, Player *creditor = nullptr) 
     if (creditor == nullptr) {
         return true;
     } else {
-        creditor.cash += amount;
+        creditor->receiveMoney(amount);
         return true; 
     }
 }
@@ -29,6 +31,10 @@ bool Economy::buyProperty(Player &buyer, Ownable &property, int price) {
     return true;
 }
 
+int Economy::mortgageFee(const Ownable &property) {
+    return property.getPurchaseCost() / 10; // 10% is fee
+}
+
 bool Economy::mortgage(Player &owner, Ownable &property) {
     // Check if it has improvements (first cast into if its a academic building thing)
     const AcademicBuilding *building = dynamic_cast<const AcademicBuilding *>(&property);
@@ -37,37 +43,40 @@ bool Economy::mortgage(Player &owner, Ownable &property) {
     if (building != nullptr && building->getImprovements() > 0) { return false; }
 
     // Not owned by right person
-    if (property.getOwner() != owner) { return false; }
+    if (property.getOwner() != &owner) { return false; }
 
     // Already mortgage
-    if (property.isMortgaged == true) { return false; }
+    if (property.isMortgaged()) { return false; }
 
     // Else it works
-    property.setMortgaged(true); 
-    owner.cash += property.getPurchaseCost() * 0.5;
+    property.setMortgaged(true);
+    owner.receiveMoney(property.getPurchaseCost() / 2);
+    return true;
 }
 
-bool Economy::unmortgage(Player &owner, Ownable &property, bool afterAuction = false) {
-    // Not owned by you
-    if (property.getOwner() != owner) { return false; }
+bool Economy::unmortgage(Player &owner, Ownable &property, bool immediatelyAfterTransfer) {
+    // If the property aint owned by proper dude, or is nots mortgaged
+    if (property.getOwner() != &owner || !property.isMortgaged()) {
+        return false;
+    }
 
-    // Already unmortgage
-    if (property.isMortgaged == false) { return false; }
+    int unmortgageCost = property.getPurchaseCost() / 2; // 50% base cost
+    if (!immediatelyAfterTransfer) {
+        unmortgageCost += mortgageFee(property);
+    }
+    
+    // If u cant pay
+    if (!owner.payMoney(unmortgageCost)) {
+        return false;
+    }
 
-    // Check the cost of unmortgaging and if you cant afford it
-    int unmortgageCost = property.getPurchaseCost() * (afterAuction ? 0.5 : 0.6);
-    if (!buyer.payMoney(unmortgageCost)) { return false; }
-
-    // Else you can unmortgage
     property.setMortgaged(false);
+    return true;
 }
 
 bool Economy::buyImprovement(Player &owner, AcademicBuilding &building, const Board &board) {
-    // Can't afford the improvement
-    if (!owner.payMoney(building.getImprovementCost())) { return false; }
-
     // Not owned by you
-    if (building.getOwner() != owner) { return false; }
+    if (building.getOwner() != &owner) { return false; }
 
     // Is currently mortgaged
     if (building.isMortgaged() == true) { return false; }
@@ -79,6 +88,10 @@ bool Economy::buyImprovement(Player &owner, AcademicBuilding &building, const Bo
     // implement later
     // woot woot woot woot, pranay finish up
 
+    // Can't afford the improvement
+    if (!owner.payMoney(building.getImprovementCost())) { return false; }
+
+
     // Else you can improve
     building.buildImprovement();
     return true;
@@ -86,7 +99,7 @@ bool Economy::buyImprovement(Player &owner, AcademicBuilding &building, const Bo
 
 bool Economy::sellImprovement(Player &owner, AcademicBuilding &building) {
     // Not owned by you
-    if (building.getOwner() != owner) { return false; }
+    if (building.getOwner() != &owner) { return false; }
 
     // Is currently mortgaged
     if (building.isMortgaged() == true) { return false; }
@@ -100,11 +113,127 @@ bool Economy::sellImprovement(Player &owner, AcademicBuilding &building) {
     return true;
 }
 
-bool Economy::tradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {}
+bool Economy::canTradeBuilding(const Ownable &property, const Board &board) {
+    // Will need the monopoly module to finish first
+    // Main idea is using Pranays code/func to see if any of the buildings 
+    // in the monopoly of that building have improvements 
+    return true;
+}
 
-bool Economy::swapProperties(Player &first, Ownable &firstProp, Player &second, Ownable &secondProp, const Board &board);
+bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
+    if (&seller == &buyer || seller.getBankrupt() || buyer.getBankrupt()) {
+        return false;
+    }
 
-vector<const Ownable *> Economy::getOwnedProperties(const Player &owner, const Board &board);
-int Economy::calculateNetWorth(const Player &owner, const Board &board);
+    return property.getOwner() == &seller &&
+           price >= 0 && buyer.getCash() >= price && 
+           canTradeBuilding(property, board);
+}
 
-BankruptcyResult Economy::settleBankruptcy(Player &debtor, Player *creditor, Board &board);
+bool Economy::canSwapProperties(Player &first, Ownable &firstProp, Player &second, Ownable &secondProp, const Board &board) {
+    if (&first == &second || first.getBankrupt() || second.getBankrupt()) {
+        return false;
+    }
+
+    return firstProp.getOwner() == &first && secondProp.getOwner() == &second &&
+        canTradeBuilding(firstProp, board) && canTradeBuilding(secondProp, board);
+}
+
+// Game calls these after validation and acceptance, with cash and ownership unchanged since validation.
+void Economy::tradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
+    buyer.payMoney(price);
+    seller.receiveMoney(price);
+    property.setOwner(&buyer);
+}
+
+void Economy::swapProperties(Player &first, Ownable &firstProp, Player &second, Ownable &secondProp, const Board &board) {
+    firstProp.setOwner(&second);
+    secondProp.setOwner(&first);
+}
+
+vector<const Ownable *> Economy::getOwnedProperties(const Player &owner, const Board &board) {
+    // Properties list
+    vector<const Ownable *> properties;
+
+    // Go through the entire board, for each board dynamic cast into ownable
+    // If it is an Ownable, then see if the owner is the player, if so add it to list 
+    for (int i = 0; i < board.getSize(); ++i) {
+        const auto *property = dynamic_cast<const Ownable *>(&board.getSquare(i));
+        if (property != nullptr && property->getOwner() == &owner) {
+            properties.push_back(property);
+        }
+    }
+
+    return properties;
+}
+
+int Economy::calculateNetWorth(const Player &owner, const Board &board) {
+    int total = owner.getCash();
+
+    // Iterate through the entire list of owned properties, add the total purchase cost to it
+    for (const Ownable *property : getOwnedProperties(owner, board)) {
+        total += property->getPurchaseCost();
+
+        // Dynamic cast into academicbuilding to see if it can have improvements, if it does then add those costs
+        const auto *building = dynamic_cast<const AcademicBuilding *>(property);
+        if (building != nullptr) {
+            total += building->getImprovements() * building->getImprovementCost();
+        }
+    }
+
+    // NOTE BE CAREFUL, FOR TUITON THEY USE TOTAL NETWORTH, BUT FOR SEEING IF THEY CAN
+    // AFFORD TO NOT GO BANKRUPT, U GOTTA ACCOUNT THAT SELLING DOESN'T GIVE FULL VALUE
+    // I THINK ITS DIVIDE BY 2??
+    return total;
+}
+
+Economy::BankruptcyResult Economy::settleBankruptcy(Player &debtor, Player *creditor, Board &board) {
+    BankruptcyResult result;
+    int cash = debtor.getCash();
+
+    // If the creditor is not bank, ie they landed on someones building
+    debtor.payMoney(cash);
+    if (creditor != nullptr) {
+        creditor->receiveMoney(cash);
+    }
+
+    // Have debtor use up the cups, if creditor aint bank then have them receieve
+    while (debtor.useCup()) {
+        if (creditor != nullptr) {
+            creditor->receiveCup();
+        }
+    }
+
+    // Iterate thru the board for properties owned by debtor
+    for (int i = 0; i < board.getSize(); ++i) {
+        // Skip the squares that can't be owned and properties owned by someone else
+        auto *property = dynamic_cast<Ownable *>(&board.getSquare(i));
+        if (property == nullptr || property->getOwner() != &debtor) {
+            continue;
+        }
+
+        // Give property to creditor
+        property->setOwner(creditor);
+
+        // If the creditor is bank, then do some lil stuff, if not don't do that stuff
+        if (creditor == nullptr) {
+            // Reset the property before auction, cuz it returns to open market as unmortgaged
+            // Also clear improvements 
+            property->setMortgaged(false);
+            auto *building = dynamic_cast<AcademicBuilding *>(property);
+            if (building != nullptr) {
+                while (building->getImprovements() > 0) {
+                    building->sellImprovement();
+                }
+            }
+            result.propToAuction.push_back(property);
+        } else if (property->isMortgaged()) {
+            // Game uses this list to manage new owner's mortgage fees
+            result.mortPropTransfer.push_back(property);
+        }
+    }
+
+    // Set player to bankrupt
+    debtor.setBankrupt(true);
+    return result;
+}
