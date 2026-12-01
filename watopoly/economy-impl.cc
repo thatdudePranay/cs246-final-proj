@@ -75,6 +75,10 @@ bool Economy::buyImprovement(Player &owner, AcademicBuilding &building, const Bo
     // Have you already maxed out improvements
     if (building.getImprovements() >= 5) { return false; }
 
+    // Check if you own the monopoly
+    // implement later
+    // woot woot woot woot, pranay finish up
+
     // Else you can improve
     building.buildImprovement();
     return true;
