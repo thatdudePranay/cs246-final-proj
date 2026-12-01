@@ -16,9 +16,4 @@ int randomInt(int low, int high) {
     return low + i;
 }
 
-DiceRoll RandomGenerator::rollDice() {
-    DiceRoll dr;
-    dr.die1 = randomInt(1,6);
-    dr.die2 = randomInt(1,6);
-    return dr;
 }

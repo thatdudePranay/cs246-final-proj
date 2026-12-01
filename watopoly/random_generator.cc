@@ -19,6 +19,4 @@ export class RandomGenerator {
     RandomGenerator(unisgned seed);
     int randomInt(int low, int high);
 
-    DiceRoll rollDice();
-
 };
