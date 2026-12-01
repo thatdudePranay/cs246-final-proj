@@ -13,6 +13,10 @@ import Player;
 import RandomGenerator;
 import Subject;
 import TurnController;
+import GameError;
+import Residence;
+import Gym;
+import Square;
 
 using namespace std;
 

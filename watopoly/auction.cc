@@ -4,6 +4,7 @@ import Player;
 import Ownable;
 import <string>;
 import <vector>;
+import <iostream>;
 
 using namespace std;
 
@@ -26,9 +27,6 @@ export class Auction {
     Player *getBidder() const;
     Player *getWinner() const;   
     int getWinningBid() const;
-
-    Player *getHighestBidder() const;  
-    string getPropertyName() const;
 
     bool isOver() const;
 
