@@ -33,6 +33,8 @@ bool SaveManager::save(Game &game, const string &filename, ostream &out) {
     }
     file << savedPlayers << endl;
     
+
+    
 }
 
 void load(Game &game, const string &filename); 
