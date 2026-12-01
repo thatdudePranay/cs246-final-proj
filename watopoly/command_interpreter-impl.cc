@@ -24,7 +24,6 @@ void CommandInterpreter::run() {
 
     if (game.isOver() == true) {
         out << "With all the other players declaring bankruptcy, " << game.winnerName() << " has won Watopoly!" << endl; 
-        // need function in Game that provides name of Winner (winerName for now)
     }
 }
 
@@ -102,7 +101,7 @@ void CommandInterpreter::interpret(const string &line) {
         string filename;
         if (iss >> filename) {
             game.save(filename);
-            out << "Game saved to file: " << filename << "." << endl;
+            
         } else {
             out << "Save command should be called as follows: save <filename>" << endl;
         }
