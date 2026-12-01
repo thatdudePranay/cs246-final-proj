@@ -6,7 +6,6 @@ import <string>;
 import <vector>;
 import Auction;
 import Board;
-import Economy;
 import GameContext;
 import Player;
 import RandomGenerator;
@@ -20,7 +19,6 @@ export class Game : public Subject, public GameContext {
     vector<unique_ptr<Player>> players;
     TurnController turnController;
     RandomGenerator randomGenerator;
-    Economy economy; 
     optional<Auction> activeAuction;
 
     public:
