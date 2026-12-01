@@ -29,6 +29,14 @@ export class Game : public Subject, public GameContext {
         // func to add players into vector, and also into the turnController stuff
         void addPlayer(const string &name, char piece);
 
+        // funcs used for the SaveManager module
+        void addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine);
+        Board& getBoard();
+        int getNumPlayers() const;
+        Player& getPlayer(int i);
+        int getCurrentPlayerIndex() const;
+        
+
         void roll();
         void roll(int die1, int die2);
         void nextTurn();
