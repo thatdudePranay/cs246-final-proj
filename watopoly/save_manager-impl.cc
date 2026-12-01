@@ -61,6 +61,10 @@ bool SaveManager::save(Game &game, const string &filename, ostream &out) {
 
     // adding the properties to the file
 
+    Board &board = game.getBoard();
+    for (int i = 0; i < board.getSize(); i++) {
+        
+    }
 
 }
 
