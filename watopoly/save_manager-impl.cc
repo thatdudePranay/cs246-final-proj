@@ -63,8 +63,33 @@ bool SaveManager::save(Game &game, const string &filename, ostream &out) {
 
     Board &board = game.getBoard();
     for (int i = 0; i < board.getSize(); i++) {
+        Square &property = board.getSquare(i);
+        if(!(property.isOwnable())) {
+            continue; // any squares that are not ownable do not need to be saved
+        }
+
+        // loc
+        file << property.getName() << " "; 
+
+        //owner
+        if (property.getOwner() = nullptr) {
+            file << "BANK";
+        } else {
+            file << property.getOwner()->getName();
+        }
+        file << " "
         
+        //improvements
+        if(property.isMortgaged()) {
+            file << -1;
+        } else {
+            file << property.getImprovements();
+        }
+
+        file << endl;
     }
+
+    return true; // needed to check if save was successful
 
 }
 
