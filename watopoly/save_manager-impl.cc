@@ -194,7 +194,7 @@ void load(Game &game, const string &filename, ostream &out) {
                 property.buildImprovement(); // recursively build improvement depending on #
             }
 
-            if (improvements != property.getImprovements()) {
+            if (improvements != property.getImprovements()) { // checking if improvements are made to a residence or gym
                 out << name << " has " << improvements << " improvements but it can't have improvements." << endl;
                 return false;
             }
