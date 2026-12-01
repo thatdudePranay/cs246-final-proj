@@ -17,10 +17,22 @@ using namespace std;
 
 bool SaveManager::save(Game &game, const string &filename, ostream &out) {
 
+    // getting the file to save code in
     ofstream file{filename};
-    while (!file) {
-        throw GameError{"Please try again with a valid filename."};
+    if (!file) {
+        out < "Could not open " << filename << " to save the game." << endl;
+        return false;
     }
+
+    int numPlayers = game.getNumPlayers();
+    int savedPlayers = 0;
+    for (int i = 0; i < numPlayers; i++) {
+        if (!(game.getPlayer(i).getBankrupt())) {
+            savedPlayers++; // iterate through players and add to savedPlayers if not bankrupt
+        }
+    }
+    file << savedPlayers << endl;
+    
 }
 
 void load(Game &game, const string &filename); 
