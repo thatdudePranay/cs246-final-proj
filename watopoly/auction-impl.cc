@@ -56,7 +56,7 @@ void Auction::placeBid (Player &player, int amount) {
     if (amount <= highestBid) {
         throw GameError{"Please bid an amount higher than $" + to_string(highestBid) + "."};
     }
-    
+
     if (amount > player.getCash()) {
         throw GameError{"Please bid an amount of money that you have ($" + to_string(player.getCash()) + ")."};
     }
@@ -81,18 +81,23 @@ void Auction::withdraw(Player &player) {
 
     // the following code is kinda useless but is there just in case isOver doesn't work
 
+
+    /*
+
     // if last person left also withdraws, just return and don't bother moving to next person:
     if (bidders.size() == 0) { return; }
 
-    /*
     // if bidder is highest bidder --> should be a useless check anyway since isOver will return true
     if(bidders[turn] == highestBidder && bidders.size() > 1) {
         turn++;
         turn %= bidders.size();
     }
+
     */
 
 }
+
+
 
 void Auction::bidding(istream &in, ostream &out) {
 

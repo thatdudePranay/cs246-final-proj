@@ -2,7 +2,6 @@ export module Auction;
 
 import Player;
 import Ownable;
-import <iostream>;
 import <string>;
 import <vector>;
 
@@ -28,12 +27,15 @@ export class Auction {
     Player *getWinner() const;   
     int getWinningBid() const;
 
+    Player *getHighestBidder() const;  
+    string getPropertyName() const;
+
     bool isOver() const;
 
     // UML funcs
     void placeBid(Player &player, int amount);   
     void withdraw(Player &player);    // if player doesn't bid            
 
-
     void bidding(istream &in, ostream &out);
+
 };
