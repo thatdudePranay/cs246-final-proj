@@ -32,9 +32,36 @@ bool SaveManager::save(Game &game, const string &filename, ostream &out) {
         }
     }
     file << savedPlayers << endl;
-    
 
-    
+    int currPlayerKey = game.getCurrentPlayerIndex();
+
+    // adding the players to the file
+
+    for (int i = 0; i < numPlayers, i++) {
+        int player_key = (currPlayerKey + i) & numPlayers;
+
+        Player &player = game.getPlayer((playerKey));
+        if (player.getBankrupt()) {
+            continue; // not saving any bankrupt players - not needed
+        }
+
+        // adding player to file
+        file << player.getName() << " " << player.getPiece() << " " << player.getTimsCups() << " " << player.getCash() << " " << player.getPosition();
+
+        // if player is on square 10 - dc tims line
+        if (player.getPosition() == 10) {
+            if (player.getInTimsLine()) {
+                file << " 1 " << player.getTurnsInTimsLine();
+            } else {
+                file << " 0"
+            }
+        }
+        file << endl;
+    }
+
+    // adding the properties to the file
+
+
 }
 
 void load(Game &game, const string &filename); 
