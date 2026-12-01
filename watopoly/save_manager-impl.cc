@@ -127,7 +127,79 @@ void load(Game &game, const string &filename, ostream &out) {
                 file >> turnsInTimsLine;
             }
         }
-        
-        
+
+        // if the file had incorrect input, >> fails and file becomes false
+        if (!file) {
+            out << filename << " isn't in the right format." << endl;
+            return false;
+        }
+
+        game.addPlayer(name, piece, cash, position, timsCups, inTimsLine, turnsInTimsLine);
     }
+
+
+    // loading the properties from the file
+
+    Board &board = game.getBoard();
+
+    for (int i = 0; i < board.getSize(); i++) {
+        Square &property = board.getSquare(i);
+        if(!(property.isOwnable())) {
+            continue; 
+        }
+
+        string prop;
+        string owner;
+        int improvements;
+
+        file >> prop >> owner >> improvements;
+
+        // if the file had incorrect input, >> fails and file becomes false
+        if (!file) {
+            out << filename << " isn't in the right format." << endl;
+            return false;
+        }
+
+        // checking file contents validity and setting fields at the same time
+
+        if (prop != property.getName()) {
+            out << prop << " should instead be " << property.getName() << "." << endl; 
+            return false;
+        }
+        if (owner != "BANK") { // if somebody owns the property
+            Player *ownerP = nullptr;
+            for (int j = 0; j < game.getNumPlayers(); j++) {
+                if (game.getPlayer(j).getName() == owner) {
+                    ownerP = &game.getPlayer(j);
+                }
+            }
+            if (ownerP == nullptr) { // somebody owns property, yet the owner isn't found as one of the players - uh oh
+                out << owner << " owns " << prop << " but they aren't a player." << endl; 
+                return false;
+            }
+
+            property.setOwner(ownerP);
+        }
+        if (improvements < -1 || improvements > 5) { // if invalid number of improvements
+            out << improvements << " should be within -1 - 5." << endl; 
+            return false;
+        }
+
+        // setting improvements for each property
+
+        if (improvements == -1) { // -1 = mortgaged
+            property.setMortgaged(true)
+        } else {
+            for (int j = 0; j < improvements; j++) {
+                property.buildImprovement(); // recursively build improvement depending on #
+            }
+
+            if (improvements != property.getImprovements()) {
+                out << name << " has " << improvements << " improvements but it can't have improvements." << endl;
+                return false;
+            }
+        }
+    }
+
+    return true;
 } 
