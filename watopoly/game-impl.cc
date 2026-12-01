@@ -10,6 +10,27 @@ void Game::addPlayer(const string &name, char piece) {
     turnController.addPlayer(*players.back());
 }
 
+void addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine) {
+    players.push_back(make_unique<Player>(name, piece, cash, position, timsCups, inTimsLine, turnsInTimsline));
+    turnController.addPlayer(*players.back());
+}
+
+Board& getBoard() {
+    return board;
+}
+
+int getNumPlayers() const {
+    return players.size();
+}
+
+Player& getPlayer(int i) {
+    return *players[i];
+}
+
+int getCurrentPlayerIndex() const {
+    return turnController.getCurrentPlayerIndex();
+}
+
 void Game::roll() {
     int die1 = randomGenerator.randomInt(1,6);
     int die2 = randomGenerator.randomInt(1,6);
