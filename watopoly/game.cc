@@ -40,10 +40,12 @@ export class Game : public Subject, public GameContext {
         void roll();
         void roll(int die1, int die2);
         void nextTurn();
+        bool tryAwardCup(Player &player) override;
         void movePlayer(Player &player, int steps);
         void sendToTims(Player &player); 
         void awardMoney(Player &player, int amount);
         void requestPayment(Player &player, int amount);
+        int randomInt(int low, int high) override;
         int countResidencesOwned(const Player &player) const override;
         int countGymsOwned(const Player &player) const override; 
         int rollDie() override;

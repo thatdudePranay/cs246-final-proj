@@ -10,7 +10,7 @@ using namespace std;
 export class AcademicBuilding : public Ownable {
     int improvements;
     int improvementCost;
-    vector<int> tuition;
+    vector<int> tuition(6);
 
   protected:
     int calculateFee(GameContext &game) const override;
