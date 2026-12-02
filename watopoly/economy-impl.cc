@@ -127,6 +127,9 @@ bool Economy::canTradeBuilding(const Ownable &property, const Board &board) {
     return true;
 }
 
+// BIG ISSUE WE MUST ALSO MAKE IT SO WHOS TRADING FOR CASH? 
+// OWNER CAN GIVE CASH OR ALSO RECIEVE, NEEDS DIFF CHECKS
+
 bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
     if (&seller == &buyer || seller.getBankrupt() || buyer.getBankrupt()) {
         return false;

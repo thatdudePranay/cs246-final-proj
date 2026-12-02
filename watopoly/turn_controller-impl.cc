@@ -14,6 +14,14 @@ void TurnController::stopRolling() {
     canRoll = false;
 }
 
+int TurnController::getPendingTimsMove() const {
+    return pendingTimsMove;
+}
+
+void TurnController::clearPendingTimsMove() {
+    pendingTimsMove = -1;
+}
+
 int TurnController::processRoll(int die1, int die2) {
     if (die1 == die2) {
         consecutiveDoubles++;
@@ -57,6 +65,7 @@ int TurnController::resolveTimsRoll(Player &player, int die1, int die2) {
     }
 
     if (player.getTurnsInTimsLine() == 3) {
+        pendingTimsMove = die1 + die2;
         // Third failed roll, must pay or do cup
         return TIMS_MUST_PAY_OR_USE_CUP;
     }

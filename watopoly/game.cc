@@ -53,13 +53,17 @@ export class Game : public Subject, public GameContext {
         void nextTurn();
         bool tryAwardCup(Player &player) override;
         void movePlayer(Player &player, int steps);
-        void sendToTims(Player &player); 
         void awardMoney(Player &player, int amount);
         void requestPayment(Player &player, int amount, Player *creditor);
         int randomInt(int low, int high) override;
         int countResidencesOwned(const Player &player) const override;
         int countGymsOwned(const Player &player) const override; 
         int rollDie() override;
+
+        // Tims stuff
+        void sendToTims(Player &player); 
+        bool leaveTims(bool useCup);
+        bool hasPendingTimsMove() const;
 
         // A bunch of funcs for dealing with buying offers 
         // getter and setter for dealing with purchaseOffer

@@ -33,9 +33,15 @@ void Ownable::action(GameContext &game, Player &player) {
     // otherwise we'd calculate the tutition cost the player who landed owes
     // and request payment
 
-    // Check if owner is empty
-    if (getOwner() == nullptr) {
+    // get da ownnnner
+    Player *owner = getOwner();
+
+    // if a ownder empty, lets start a purchase offfffer
+    if (owner == nullptr) {
         game.offerPurchase(getPosition());
+    } else if (owner != &player && !isMortgaged()) {
+        // else we make em pay up
+        game.requestPayment(player, calculateFee(game), owner);
     }
 }
 

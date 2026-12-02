@@ -95,6 +95,12 @@ void Game::nextTurn() {
         return;
     }
 
+    // If they got 
+    if (turnController.getPendingTimsMove() >= 0) {
+        cout << "Pay or use a cup before ending your turn.\n";
+        return;
+    }
+
     // Then here we'll have to check for pending pruchases, payments, auction turns, etc
     // do smthn like Player &current = *players[turnController.getCurrentPlayerIndex()]
     //      to get the current player object to check
@@ -115,6 +121,8 @@ void Game::movePlayer(Player &player, int steps) {
         awardMoney(player, 200 * passes);
     }
 
+    // check for actions
+
     // update game state and notify observer
     player.setPosition(pos);
     board.getSquare(pos).action(*this, player);
@@ -127,11 +135,6 @@ Auction *Game::getActiveAuction() {
 
 void Game::finishAuction() {
     activeAuction.reset();
-}
-
-void Game::sendToTims(Player &player) {
-    player.enterTimsLine();
-    turnController.stopRolling(); // Ends their turn
 }
 
 void Game::awardMoney(Player &player, int amount) {
@@ -245,6 +248,42 @@ int Game::rollDie() {
     return die;
 }
 
+void Game::sendToTims(Player &player) {
+    player.enterTimsLine();
+    turnController.stopRolling(); // Ends their turn
+}
+
+bool Game::leaveTims(bool useCup) {
+    // Get the steps they're bout to move
+    const int steps = turnController.getPendingTimsMove();
+
+    // Wats the current player, and are they in the timsline rn
+    Player &player = getPlayer(getCurrentPlayerIndex());
+    if (!player.getInTimsLine() || (steps < 0 && !turnController.rollAllowed())) {
+        return false;
+    }
+
+    // can they leave? yes if they wanna usecup and has a cup, if not usecup then they can try paying
+    const bool canLeave = useCup ? player.useCup() : Economy::tryPayment(player, 50);
+    
+    // if they still cant leave, then they cant (return false)
+    if (!canLeave) {
+        return false;
+        // maybe start bankruptcy procedure here/raising capital procedure
+    }
+
+    // It all works so leave timsline, clear their stuff, and move em
+    player.leaveTimsLine();
+    if (steps >= 0) {
+        turnController.clearPendingTimsMove();
+        movePlayer(player, steps);
+    }
+    return true;
+}
+
+bool Game::hasPendingTimsMove() const {
+    return turnController.getPendingTimsMove() >= 0;
+}
 
 bool Game::isOver() const {
     int remaining = 0;

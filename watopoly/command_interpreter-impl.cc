@@ -27,7 +27,7 @@ void CommandInterpreter::run() {
 
         // Game supplies the name and price for the prompt
         // Check if we want to prompt for a purchase offer
-        if (auto offer = game.getPurchaseOffer()) {
+        if (auto offer = game.getPxurchaseOffer()) {
             out << "Buy " << offer->getName() << " for $"
                 << offer->getPurchaseCost() << "? Enter buy or decline: ";
 
@@ -51,6 +51,19 @@ void CommandInterpreter::run() {
 
             // Recheck Game on the next iteration
             // A decline creates an auction, while an invalid answer leaves the purchase offer pending
+            continue;
+        }
+
+        // If they're on third turn in tims, they gottttta leave
+        if (game.hasPendingTimsMove()) {
+            out << "Enter pay or cup to leave Tims: ";
+            if (!getline(in, line)) break;
+
+            if (line != "pay" && line != "cup") {
+                out << "Please enter pay or cup.\n";
+            } else if (!game.leaveTims(line == "cup")) {
+                out << "You can't leave Tims with that choice.\n";
+            }
             continue;
         }
 
