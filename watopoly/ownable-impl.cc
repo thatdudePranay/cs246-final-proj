@@ -34,3 +34,5 @@ void Ownable::action(GameContext &game, Player &player) {
     // and request payment
 
 }
+
+bool Ownable::isOwnable() const { return true; }

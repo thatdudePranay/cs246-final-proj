@@ -3,11 +3,32 @@ module Game;
 using namespace std;
 
 // rn players{] intializes an empty vector , not a vecotr of player objects btw
-Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{}, economy{}, activeAuction{} {}
+Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{}, activeAuction{} {}
 
 void Game::addPlayer(const string &name, char piece) {
     players.push_back(make_unique<Player>(name, piece));
     turnController.addPlayer(*players.back());
+}
+
+void addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine) {
+    players.push_back(make_unique<Player>(name, piece, cash, position, timsCups, inTimsLine, turnsInTimsline));
+    turnController.addPlayer(*players.back());
+}
+
+Board& getBoard() {
+    return board;
+}
+
+int getNumPlayers() const {
+    return players.size();
+}
+
+Player& getPlayer(int i) {
+    return *players[i];
+}
+
+int getCurrentPlayerIndex() const {
+    return turnController.getCurrentPlayerIndex();
 }
 
 void Game::roll() {
