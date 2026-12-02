@@ -4,6 +4,13 @@ import <vector>;
 
 using namespace std;
 
+/*
+SYNTAX TO CHECK IF A GIVEN PROPERTY'S MONOPOLY'S PROPERTIES ALL HAVE SAME OWNER
+if (!building.getMonopoly()->isOwnedBy(player)) {
+    cout << "You must own the entire monopoly!" << endl;
+    return;
+}*/
+
 bool Economy::tryPayment(Player &payer, int amount, Player *creditor) {
     // If you cannot pay, return false, caller will begin bankruptcy procedure
     if (!payer.payMoney(amount)) {
