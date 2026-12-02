@@ -7,10 +7,12 @@ import GameContext;
 
 using namespace std;
 
+const int TUITION_TIERS = 5;
+
 export class AcademicBuilding : public Ownable {
     int improvements;
     int improvementCost;
-    vector<int> tuition(6);
+    vector<int> tuition(TUITION_TIERS);
 
   protected:
     int calculateFee(GameContext &game) const override;
