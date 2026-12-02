@@ -5,6 +5,7 @@ import <sstream>;
 import <string>;
 import Auction;
 import Ownable;
+import Player;
 
 using namespace std;
 
@@ -27,7 +28,7 @@ void CommandInterpreter::run() {
 
         // Game supplies the name and price for the prompt
         // Check if we want to prompt for a purchase offer
-        if (auto offer = game.getPxurchaseOffer()) {
+        if (auto offer = game.getPurchaseOffer()) {
             out << "Buy " << offer->getName() << " for $"
                 << offer->getPurchaseCost() << "? Enter buy or decline: ";
 
@@ -63,6 +64,21 @@ void CommandInterpreter::run() {
                 out << "Please enter pay or cup.\n";
             } else if (!game.leaveTims(line == "cup")) {
                 out << "You can't leave Tims with that choice.\n";
+            }
+            continue;
+        }
+
+        if (const Player *recipient = game.getTradeRecipient()) {
+            out << recipient->getName() << ", accept or reject the trade: ";
+            if (!getline(in, line)) break;
+
+            istringstream answer{line};
+            string choice, extra;
+            if ((answer >> choice) && !(answer >> extra) &&
+                (choice == "accept" || choice == "reject")) {
+                game.answerTrade(choice == "accept");
+            } else {
+                out << "Please enter accept or reject.\n";
             }
             continue;
         }
@@ -119,14 +135,14 @@ void CommandInterpreter::interpret(const string &line) {
         game.roll(die1, die2);
     } else if (cmd == "next") {
         game.nextTurn();
+    } else if (cmd == "pay" || cmd == "cup") {
+        if (!game.leaveTims(cmd == "cup")) {
+            out << "You can't leave Tims with that choice.\n";
+        }
     } else if (cmd == "trade") {
-        string name, give, receive;
-        if (iss >> name >> give >> receive) {
-            game.trade(name, give, receive); 
-            // trade must check if valid receiver, giver has funds/property to give, receiver has funds/property to give
-            // trade must also check if any mentioned property is part of monopoly, it does not have improvements
-            // trade must also check that both things given and received are not money
-            // update property ownership accordingly (and possibly monopolies)
+        string name, give, receive, extra;
+        if ((iss >> name >> give >> receive) && !(iss >> extra)) {
+            game.trade(name, give, receive);
         } else {
             out << "Trade command should be called as follows: trade <name> <give> <receive>" << endl;
         }
@@ -179,7 +195,7 @@ void CommandInterpreter::interpret(const string &line) {
     } else {
         out << "Unknown command: " << cmd << endl;
         out << "Available commands:" << endl;
-        out << "roll, next, trade <name> <give> <receive>, improve <property> buy/sell, "
+        out << "roll, next, pay, cup, trade <name> <give> <receive>, improve <property> buy/sell, "
             << "mortgage <property>, unmortgage <property>, bankrupt, assets, all, save <filename>" << endl;
     }
 }

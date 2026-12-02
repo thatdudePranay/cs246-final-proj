@@ -6,6 +6,7 @@ import <string>;
 import <vector>;
 import Auction;
 import Board;
+import Economy;
 import GameContext;
 import Ownable;
 import Player;
@@ -26,6 +27,7 @@ export class Game : public Subject, public GameContext {
     RandomGenerator randomGenerator;
     unique_ptr<Auction> activeAuction;
     Ownable *offeredProperty = nullptr; // property being offered at a time
+    optional<Economy::TradeOffer> pendingTrade;
     int amountOwed = 0; // the amount owed by the current player
     Player *paymentCreditor = nullptr; // creditor of the current owement if it exists, nullptr means bank
 
@@ -54,7 +56,7 @@ export class Game : public Subject, public GameContext {
         bool tryAwardCup(Player &player) override;
         void movePlayer(Player &player, int steps);
         void awardMoney(Player &player, int amount);
-        void requestPayment(Player &player, int amount, Player *creditor);
+        void requestPayment(Player &player, int amount, Player *creditor) override;
         int randomInt(int low, int high) override;
         int countResidencesOwned(const Player &player) const override;
         int countGymsOwned(const Player &player) const override; 
@@ -86,6 +88,8 @@ export class Game : public Subject, public GameContext {
         // These are basically all wrapper functions that game use, has some other barebone checks stuff
         // but will then use like economy's stuff fr fr fr
         void trade(const string &name, const string &give, const string &receive);
+        const Player *getTradeRecipient() const;
+        void answerTrade(bool accept);
         void improve(const string &property, const string &action);
         void mortgage(const string &property);
         void unmortgage(const string &property);

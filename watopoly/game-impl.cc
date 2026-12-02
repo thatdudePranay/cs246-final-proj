@@ -1,5 +1,11 @@
 module Game;
 
+import <iostream>;
+import <sstream>;
+import Economy;
+import Ownable;
+import Player;
+
 using namespace std;
 
 const int ONE_PERCENT_ODD_INT = 37; // just chosen for fun lol
@@ -54,8 +60,8 @@ void Game::roll() {
 
 void Game::roll(int die1, int die2) { 
     // Cannot move if there is a pending action
-    if (offeredProperty || activeAuction) {
-        cout << "Finish the purchase or auction first.\n";
+    if (offeredProperty || activeAuction || pendingTrade) {
+        cout << "Finish the purchase, auction, or trade first.\n";
         return;
     }
 
@@ -67,6 +73,16 @@ void Game::roll(int die1, int die2) {
     // Handle supplied vals testing and asks turncontroller about tims and double rulls, if player m0oves call movePlayer
     
     Player &current = *players[turnController.getCurrentPlayerIndex()];
+
+    // Check if they're in tims line, and deal with the logic as needed
+    if (current.getInTimsLine()) {
+        const int result = turnController.resolveTimsRoll(current, die1, die2);
+        if (result == TurnController::TIMS_LEAVE_AND_MOVE) {
+            movePlayer(current, die1 + die2);
+        }
+        return;
+    }
+
     int result = turnController.processRoll(die1, die2);
 
     if (result == -1) {
@@ -80,8 +96,8 @@ void Game::roll(int die1, int die2) {
 
 void Game::nextTurn() {
     // Cannot move if there is a pending action
-    if (offeredProperty || activeAuction) {
-        cout << "Finish the purchase or auction first.\n";
+    if (offeredProperty || activeAuction || pendingTrade) {
+        cout << "Finish the purchase, auction, or trade first.\n";
         return;
     }
 
@@ -321,7 +337,84 @@ string Game::winnerName() const {
     return "";
 }
 
-void Game::trade(const string &name, const string &give, const string &receive);
+void Game::trade(const string &name, const string &give, const string &receive) {
+    // Check if theres pending stuff rn
+    if (offeredProperty || activeAuction || pendingTrade || hasPendingTimsMove()) {
+        cout << "Finish the current decision first.\n";
+        return;
+    }
+
+    // find the properties and see if its valid trade given # of prropersties
+    Ownable *given = findProperty(give);
+    Ownable *wanted = findProperty(receive);
+    if (given == nullptr && wanted == nullptr) {
+        cout << "A trade needs at least one property.\n";
+        return;
+    }
+
+    // see how much cash is being offered
+    int cash = 0;
+    if (given == nullptr || wanted == nullptr) {
+        istringstream amount{given == nullptr ? give : receive};
+        if (!(amount >> cash) || !amount.eof() || cash < 0) {
+            cout << "Enter a property name or a nonnegative cash amount.\n";
+            return;
+        }
+    }
+
+    // loop thru the players and find the recipient
+    Player *recipient = nullptr;
+    for (const auto &player : players) {
+        if (player->getName() == name) {
+            recipient = player.get();
+            break;
+        }
+    }
+    if (recipient == nullptr) {
+        cout << "No player named " << name << ".\n";
+        return;
+    }
+
+    // create a trade offer, if any error then tell
+    Player &current = getPlayer(getCurrentPlayerIndex());
+    const Economy::TradeOffer offer{&current, recipient, given, wanted, cash};
+    if (const char *error = Economy::tradeError(offer, board)) {
+        cout << error << '\n';
+        return;
+    }
+
+    // set current pentding trade to this offer
+    pendingTrade = offer;
+}
+
+const Player *Game::getTradeRecipient() const {
+    // return who the recipient is, if it exists
+    return pendingTrade ? pendingTrade->recipient : nullptr;
+}
+
+void Game::answerTrade(bool accept) {
+    // if theres isn't a pending trade no need
+    if (!pendingTrade) {
+        return;
+    }
+
+    // if they didnt accept then leave
+    const Economy::TradeOffer offer = *pendingTrade;
+    pendingTrade.reset();
+    if (!accept) {
+        return;
+    }
+
+    // if accepted then try to apply it
+    if (!Economy::applyTrade(offer, board)) {
+        cout << "That trade is no longer allowed.\n";
+        return;
+    }
+
+    // accepted nice
+    cout << "Trade accepted.\n";
+    notifyObservers();
+}
 
 void Game::improve(const string &property, const string &action) {
     // Find hte property, then cast it into academicbuilding if its one

@@ -7,7 +7,7 @@ export class GameContext {
     virtual void movePlayer(Player &player, int steps) = 0;
     virtual void sendToTims(Player &player) = 0;
     virtual void awardMoney(Player &player, int amount) = 0;
-    virtual void requestPayment(Player &player, int amount) = 0;
+    virtual void requestPayment(Player &player, int amount, Player *creditor = nullptr) = 0;
     virtual void offerPurchase(int position) = 0; // added to make purchase offers
 
     //define what other square specfic possible moves here later on

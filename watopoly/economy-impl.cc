@@ -1,6 +1,12 @@
 module Economy;
 
+import <limits>;
 import <vector>;
+import AcademicBuilding;
+import Board;
+import Ownable;
+import Player;
+import Square;
 
 using namespace std;
 
@@ -121,22 +127,41 @@ bool Economy::sellImprovement(Player &owner, AcademicBuilding &building) {
 }
 
 bool Economy::canTradeBuilding(const Ownable &property, const Board &board) {
-    // Will need the monopoly module to finish first
-    // Main idea is using Pranays code/func to see if any of the buildings 
-    // in the monopoly of that building have improvements 
+    // Check if its an academicbuilding and if it has improvements
+    const auto *building = dynamic_cast<const AcademicBuilding *>(&property);
+    if (building == nullptr) {
+        return true;
+    }
+    if (building->getImprovements() > 0) {
+        return false;
+    }
+
+    // check for monopol,y
+    const auto *monopoly = building->getMonopoly();
+    if (monopoly == nullptr) {
+        return true;
+    }
+
+    // iterate thru and find all boardings in monopoly and see if any got upgrades
+    for (int i = 0; i < board.getSize(); ++i) {
+        const auto *member = dynamic_cast<const AcademicBuilding *>(&board.getSquare(i));
+        if (member != nullptr && member->getMonopoly() == monopoly &&
+            member->getImprovements() > 0) {
+            return false;
+        }
+    }
     return true;
 }
-
-// BIG ISSUE WE MUST ALSO MAKE IT SO WHOS TRADING FOR CASH? 
-// OWNER CAN GIVE CASH OR ALSO RECIEVE, NEEDS DIFF CHECKS
 
 bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
     if (&seller == &buyer || seller.getBankrupt() || buyer.getBankrupt()) {
         return false;
     }
 
+    const long long sellerBalance = static_cast<long long>(seller.getCash()) + price;
     return property.getOwner() == &seller &&
-           price >= 0 && buyer.getCash() >= price && 
+           price >= 0 && buyer.getCash() >= price &&
+           sellerBalance <= numeric_limits<int>::max() &&
            canTradeBuilding(property, board);
 }
 
@@ -147,6 +172,52 @@ bool Economy::canSwapProperties(Player &first, Ownable &firstProp, Player &secon
 
     return firstProp.getOwner() == &first && secondProp.getOwner() == &second &&
         canTradeBuilding(firstProp, board) && canTradeBuilding(secondProp, board);
+}
+
+// check if the trade is allowed in general
+const char *Economy::tradeError(const TradeOffer &offer, const Board &board) {
+    if (offer.offerer == nullptr || offer.recipient == nullptr ||
+        (offer.give == nullptr && offer.receive == nullptr)) {
+        return "That trade isn't allowed.";
+    }
+    if ((offer.give != nullptr && offer.give->isMortgaged()) ||
+        (offer.receive != nullptr && offer.receive->isMortgaged())) {
+        return "Mortgage transfer fees aren't supported yet.";
+    }
+
+    Player &offerer = *offer.offerer;
+    Player &recipient = *offer.recipient;
+    bool allowed;
+    if (offer.give == nullptr) {
+        allowed = canTradePropertyForCash(recipient, offerer, *offer.receive, offer.cash, board);
+    } else if (offer.receive == nullptr) {
+        allowed = canTradePropertyForCash(offerer, recipient, *offer.give, offer.cash, board);
+    } else {
+        allowed = canSwapProperties(offerer, *offer.give, recipient, *offer.receive, board);
+    }
+    return allowed ? nullptr : "That trade isn't allowed.";
+}
+
+// apply the trade offer
+bool Economy::applyTrade(const TradeOffer &offer, const Board &board) {
+    // see if theres any errors with the offer
+    if (tradeError(offer, board)) {
+        return false;
+    }
+
+    // look at the offeerer and recipient
+    Player &offerer = *offer.offerer;
+    Player &recipient = *offer.recipient;
+
+    // determine and execute which trade type it is
+    if (offer.give == nullptr) {
+        tradePropertyForCash(recipient, offerer, *offer.receive, offer.cash, board);
+    } else if (offer.receive == nullptr) {
+        tradePropertyForCash(offerer, recipient, *offer.give, offer.cash, board);
+    } else {
+        swapProperties(offerer, *offer.give, recipient, *offer.receive, board);
+    }
+    return true;
 }
 
 // Game calls these after validation and acceptance, with cash and ownership unchanged since validation.

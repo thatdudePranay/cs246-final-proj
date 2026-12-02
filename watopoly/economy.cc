@@ -35,7 +35,18 @@ export namespace Economy {
     bool buyImprovement(Player &owner, AcademicBuilding &building, const Board &board);
     bool sellImprovement(Player &owner, AcademicBuilding &building);
 
+    struct TradeOffer {
+        Player *offerer;
+        Player *recipient;
+        Ownable *give;     // nullptr if the offerer gives cash
+        Ownable *receive;  // nullptr if the offerer requests cash
+        int cash;
+    };
+
     // Check whether an offer can be shown
+    const char *tradeError(const TradeOffer &offer, const Board &board);
+    bool applyTrade(const TradeOffer &offer, const Board &board);
+
     bool canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board);
     bool canSwapProperties(Player &first, Ownable &firstProp, Player &second, Ownable &secondProp, const Board &board);
 
