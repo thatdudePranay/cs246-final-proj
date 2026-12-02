@@ -13,5 +13,7 @@ export class GameContext {
     virtual int countResidencesOwned(const Player &player) const = 0;
     virtual int countGymsOwned(const Player &player) const = 0;
     virtual int rollDie() = 0;
+    virtual int randomInt(int low, int high) = 0;
+    virtual bool tryAwardCup(Player &player) = 0;
     virtual ~GameContext() = default;
 };
