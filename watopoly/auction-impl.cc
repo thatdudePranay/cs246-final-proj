@@ -114,7 +114,7 @@ void Auction::bidding(istream &in, ostream &out) {
 
             if (!(num >> amt) || (num >> trailing)) {
                 out << "Enter a number to bid or withdraw." << endl;
-            } else if (!placplaceBideBid(bidder, amt)) {
+            } else if (!placeBid(bidder, amt)) {
                 if (amt <= highestBid) {
                     out << "Please bid an amount higher than $" << highestBid << "." << endl;
                 } else {

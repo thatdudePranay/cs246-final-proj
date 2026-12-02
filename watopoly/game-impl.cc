@@ -2,6 +2,8 @@ module Game;
 
 using namespace std;
 
+const int ONE_PERCENT_ODD_INT = 37;
+
 // rn players{] intializes an empty vector , not a vecotr of player objects btw
 Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{}, activeAuction{} {}
 
@@ -83,10 +85,34 @@ void Game::movePlayer(Player &player, int steps) {
     notifyObservers(); // need to do this after all events like purchases etc
 }
 
-void Game::sendToTims(Player &player) {}
+void Game::sendToTims(Player &player) {
+    player.enterTimsLine();
 
-void Game::awardMoney(Player &player, int amount) {}
+    // need to tell player
+    // via turn controller that they cannot roll again this turn
+
+}
+
+void Game::awardMoney(Player &player, int amount) {
+    player.cash += amount;
+    //print with message for awarded?
+}
 void Game::requestPayment(Player &player, int amount) {}
+
+int Game::randomInt(int low, int high) {
+    return randomGenerator.randomInt(low, high);
+}
+
+bool Game::tryAwardCup(Player &player) {
+    if(Player::totalTimsCups >= 4) {
+        return false;
+    }
+    if (randomInt(1, 100) == ONE_PERCENT_ODD_INT) {
+        player.receiveCup();
+        return true;
+    }
+    return false;
+}
 
 int Game::countResidencesOwned(const Player &player) {
 
