@@ -1,5 +1,9 @@
 module SLC;
 
+import GameContext;
+import Player;
+import RandomEvent;
+
 const int ODDS_LOWER_BOUND = 1;
 const int ODDS_UPPER_BOUND = 24;
 
@@ -13,7 +17,7 @@ const int GO_TO_TIMS_OUTCOME = 23;
 const int COLLECT_OSAP = 24;
 
 SLC::SLC(int position) : RandomEvent{"SLC", position} {};
-void SLC::action(GameContext &game, Player &player) {
+void SLC::executeEvent(GameContext &game, Player &player) {
     int outcome = game.randomInt(ODDS_LOWER_BOUND, ODDS_UPPER_BOUND);
 
     if (outcome <= BACK_THREE_THRESHOLD) {
@@ -31,6 +35,6 @@ void SLC::action(GameContext &game, Player &player) {
     } else if (outcome <= GO_TO_TIMS_OUTCOME) {
         game.sendToTims(player);
     } else if (outcome <= COLLECT_OSAP) {
-        game.movePlayer(player, -player.position);
+        game.movePlayer(player, -player.getPosition());
     }
 }

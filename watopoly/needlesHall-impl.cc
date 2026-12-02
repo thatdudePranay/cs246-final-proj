@@ -1,5 +1,9 @@
 module NeedlesHall;
 
+import GameContext;
+import Player;
+import RandomEvent;
+
 using namespace std;
 
 const int ODDS_LOWER_BOUND = 1;
@@ -14,15 +18,15 @@ const int PLUS_TWO_HUNDRED = 36;
 
 
 NeedlesHall::NeedlesHall(int position) : RandomEvent{"Needles Hall", position} {};
-void NeedlesHall::action(GameContext &game, Player &player) {
+void NeedlesHall::executeEvent(GameContext &game, Player &player) {
     int outcome = game.randomInt(ODDS_LOWER_BOUND, ODDS_UPPER_BOUND);
 
     if (outcome <= MINUS_TWO_HUNDRED) {
-        game.awardMoney(player, -200);
+        game.requestPayment(player, 200);
     } else if (outcome <= MINUS_ONE_HUNDRED) {
-        game.awardMoney(player, -100);
-    } else if (outcome <= MINUE_FIFTY) {
-        game.awardMoney(player, -50);
+        game.requestPayment(player, 100);
+    } else if (outcome <= MINUS_FIFTY) {
+        game.requestPayment(player, 50);
     } else if (outcome <= PLUS_TWENTY_FIVE) {
         game.awardMoney(player, 25);
     } else if (outcome <= PLUS_FIFTY) {

@@ -1,14 +1,28 @@
 module Game;
 
+import <algorithm>;
 import <iostream>;
+import <memory>;
 import <sstream>;
+import <string>;
+import <utility>;
+import <vector>;
+import AcademicBuilding;
+import Auction;
+import Board;
 import Economy;
+import Gym;
 import Ownable;
 import Player;
+import Residence;
+import SaveManager;
+import Square;
+import TurnController;
 
 using namespace std;
 
 const int ONE_PERCENT_ODD_INT = 37; // just chosen for fun lol
+const int TIMS_FEE = 50;
 
 Ownable *Game::findProperty(const string &name) {
     // Search thru the entire board and check if its name matches and that its ownable
@@ -24,16 +38,18 @@ Ownable *Game::findProperty(const string &name) {
 }
 
 // rn players{] intializes an empty vector , not a vecotr of player objects btw
-Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{}, activeAuction{} {}
+Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{} {}
 
 void Game::addPlayer(const string &name, char piece) {
     players.push_back(make_unique<Player>(name, piece));
     turnController.addPlayer(*players.back());
+    auctions.addPlayer(*players.back());
 }
 
-void addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine) {
+void Game::addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine) {
     players.push_back(make_unique<Player>(name, piece, cash, position, timsCups, inTimsLine, turnsInTimsLine));
     turnController.addPlayer(*players.back());
+    auctions.addPlayer(*players.back());
 }
 
 Board& Game::getBoard() {
@@ -52,6 +68,22 @@ int Game::getCurrentPlayerIndex() const {
     return turnController.getCurrentPlayerIndex();
 }
 
+bool Game::hasPendingDecision() const {
+    return auctions.hasPending() || offeredProperty != nullptr ||
+           pendingTrade.recipient != nullptr || pendingTuition >= 0 ||
+           hasPendingTimsMove() || getMortgageTransfer() != nullptr;
+}
+
+Player &Game::actingPlayer() {
+    if (Player *debtor = mortgageFeeDebtor()) {
+        return *debtor;
+    }
+    if (paymentDebtor != nullptr) {
+        return *paymentDebtor;
+    }
+    return getPlayer(getCurrentPlayerIndex());
+}
+
 void Game::roll() {
     int die1 = randomGenerator.randomInt(1,6);
     int die2 = randomGenerator.randomInt(1,6);
@@ -60,8 +92,8 @@ void Game::roll() {
 
 void Game::roll(int die1, int die2) { 
     // Cannot move if there is a pending action
-    if (offeredProperty || activeAuction || pendingTrade) {
-        cout << "Finish the purchase, auction, or trade first.\n";
+    if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
+        cout << "Finish the current decision first.\n";
         return;
     }
 
@@ -96,8 +128,8 @@ void Game::roll(int die1, int die2) {
 
 void Game::nextTurn() {
     // Cannot move if there is a pending action
-    if (offeredProperty || activeAuction || pendingTrade) {
-        cout << "Finish the purchase, auction, or trade first.\n";
+    if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
+        cout << "Finish the current decision first.\n";
         return;
     }
 
@@ -110,16 +142,6 @@ void Game::nextTurn() {
         // call movePlayer
         return;
     }
-
-    // If they got 
-    if (turnController.getPendingTimsMove() >= 0) {
-        cout << "Pay or use a cup before ending your turn.\n";
-        return;
-    }
-
-    // Then here we'll have to check for pending pruchases, payments, auction turns, etc
-    // do smthn like Player &current = *players[turnController.getCurrentPlayerIndex()]
-    //      to get the current player object to check
 
     // Now we call turnController to advance the turn
     turnController.advanceTurn();
@@ -146,26 +168,86 @@ void Game::movePlayer(Player &player, int steps) {
 }
 
 Auction *Game::getActiveAuction() {
-    return activeAuction.get();
+    return auctions.getActive();
 }
 
 void Game::finishAuction() {
-    activeAuction.reset();
+    auctions.finish();
+    if (!auctions.hasPending()) {
+        tryPayDebt();
+    }
 }
 
 void Game::awardMoney(Player &player, int amount) {
-    player.recieveMoney(amount);
-    //print with message for awarded?
-}
-void Game::requestPayment(Player &player, int amount, Player *creditor) {
-    // request and get the payment, if it works then great
-    if (!Economy::tryPayment(player, amount, creditor)) {
-        amountOwed = amount;
-        paymentCreditor = creditor;
-        cout << player.getName() << " owes $" << amount << ".\n";
+    if (amount < 0) {
+        requestPayment(player, -amount, nullptr);
+    } else {
+        player.receiveMoney(amount);
     }
-    
-    // if it doesn't work then we need to start the bankruptcy or money raising procedure
+}
+
+void Game::requestPayment(Player &player, int amount, Player *creditor) {
+    if (paymentDebtor == nullptr && !Economy::tryPayment(player, amount, creditor)) {
+        paymentDebtor = &player;
+        paymentCreditor = creditor;
+        amountOwed = amount;
+    }
+}
+
+void Game::tryPayDebt() {
+    while (!mortgageTransfers.empty()) {
+        const auto &[property, recipient] = mortgageTransfers.front();
+        if (!mortgageFeePaid &&
+            !Economy::tryPayment(*recipient, Economy::mortgageFee(*property))) {
+            return;
+        }
+
+        if (property->getOwner() == recipient && property->isMortgaged()) {
+            mortgageFeePaid = true;
+            return;
+        }
+
+        // The fee is due even if the recipient has since traded the property away.
+        mortgageTransfers.erase(mortgageTransfers.begin());
+        mortgageFeePaid = false;
+    }
+
+    Player *debtor = paymentDebtor;
+    if (debtor == nullptr || !Economy::tryPayment(*debtor, amountOwed, paymentCreditor)) {
+        return;
+    }
+
+    paymentDebtor = nullptr;
+    paymentCreditor = nullptr;
+    amountOwed = 0;
+
+    if (debtor == &getPlayer(getCurrentPlayerIndex()) &&
+        turnController.getPendingTimsMove() >= 0) {
+        completeTimsRelease(*debtor);
+    }
+    notifyObservers();
+}
+
+void Game::offerTuitionChoice(Player &player) {
+    pendingTuition = Economy::calculateNetWorth(player, board) / 10;
+}
+
+void Game::payTuition(bool payPercentage) {
+    if (pendingTuition < 0) {
+        return;
+    }
+
+    // See the amount of tuiton being paid rn, and if they wanna pay in percentage or not
+    int amount;
+    if (payPercentage) {
+        amount = pendingTuition;
+    } else {
+        amount = FLAT_TUITION;
+    }
+
+    // apply it
+    pendingTuition = -1;
+    requestPayment(getPlayer(getCurrentPlayerIndex()), amount, nullptr);
 }
 
 const Ownable *Game::getPurchaseOffer() const {
@@ -199,17 +281,7 @@ void Game::declineOfferedProperty() {
         return;
     }
 
-    // Now lets begin auction stuff, find all possible bidders (aka not bankreuopt)
-    vector<Player *> bidders;
-    for (const auto &player : players) {
-        if (!player->getBankrupt()) {
-            bidders.push_back(player.get());
-        }
-    }
-
-    // Make unqiue ptr of an auction, set activeAuction to that
-    // Aka begin auction process, then make it so no offering 
-    activeAuction = make_unique<Auction>(*offeredProperty, bidders);
+    auctions.enqueue({offeredProperty});
     offeredProperty = nullptr;
 }
 
@@ -249,7 +321,7 @@ int Game::countGymsOwned(const Player &player) const {
     int count = 0;
     for (int i = 0; i < board.getSize(); ++i) {
         const Square &square = board.getSquare(i);
-        const Gym &gym = dynamic_cast<const Gym*>(&square);
+        const Gym *gym = dynamic_cast<const Gym*>(&square);
         if(gym != nullptr) {
             if(gym->getOwner() == &player) {
                 count++;
@@ -270,35 +342,39 @@ void Game::sendToTims(Player &player) {
 }
 
 bool Game::leaveTims(bool useCup) {
-    // Get the steps they're bout to move
     const int steps = turnController.getPendingTimsMove();
-
-    // Wats the current player, and are they in the timsline rn
     Player &player = getPlayer(getCurrentPlayerIndex());
-    if (!player.getInTimsLine() || (steps < 0 && !turnController.rollAllowed())) {
+    if (getPaymentDebtor() != nullptr || !player.getInTimsLine() ||
+        (steps < 0 && !turnController.rollAllowed())) {
         return false;
     }
 
-    // can they leave? yes if they wanna usecup and has a cup, if not usecup then they can try paying
-    const bool canLeave = useCup ? player.useCup() : Economy::tryPayment(player, 50);
-    
-    // if they still cant leave, then they cant (return false)
-    if (!canLeave) {
+    if (useCup) {
+        if (!player.useCup()) {
+            return false;
+        }
+    } else if (steps >= 0) {
+        requestPayment(player, TIMS_FEE, nullptr);
+        if (paymentDebtor != nullptr) {
+            return true;
+        }
+    } else if (!Economy::tryPayment(player, TIMS_FEE)) {
         return false;
-        // maybe start bankruptcy procedure here/raising capital procedure
     }
 
-    // It all works so leave timsline, clear their stuff, and move em
-    player.leaveTimsLine();
-    if (steps >= 0) {
-        turnController.clearPendingTimsMove();
-        movePlayer(player, steps);
-    }
+    completeTimsRelease(player);
     return true;
 }
 
+void Game::completeTimsRelease(Player &player) {
+    const int steps = turnController.releaseFromTims(player);
+    if (steps >= 0) {
+        movePlayer(player, steps);
+    }
+}
+
 bool Game::hasPendingTimsMove() const {
-    return turnController.getPendingTimsMove() >= 0;
+    return getPaymentDebtor() == nullptr && turnController.getPendingTimsMove() >= 0;
 }
 
 bool Game::isOver() const {
@@ -339,7 +415,7 @@ string Game::winnerName() const {
 
 void Game::trade(const string &name, const string &give, const string &receive) {
     // Check if theres pending stuff rn
-    if (offeredProperty || activeAuction || pendingTrade || hasPendingTimsMove()) {
+    if (hasPendingDecision()) {
         cout << "Finish the current decision first.\n";
         return;
     }
@@ -376,7 +452,7 @@ void Game::trade(const string &name, const string &give, const string &receive) 
     }
 
     // create a trade offer, if any error then tell
-    Player &current = getPlayer(getCurrentPlayerIndex());
+    Player &current = actingPlayer();
     const Economy::TradeOffer offer{&current, recipient, given, wanted, cash};
     if (const char *error = Economy::tradeError(offer, board)) {
         cout << error << '\n';
@@ -389,34 +465,42 @@ void Game::trade(const string &name, const string &give, const string &receive) 
 
 const Player *Game::getTradeRecipient() const {
     // return who the recipient is, if it exists
-    return pendingTrade ? pendingTrade->recipient : nullptr;
+    return pendingTrade.recipient;
 }
 
 void Game::answerTrade(bool accept) {
     // if theres isn't a pending trade no need
-    if (!pendingTrade) {
+    if (pendingTrade.recipient == nullptr) {
         return;
     }
 
     // if they didnt accept then leave
-    const Economy::TradeOffer offer = *pendingTrade;
-    pendingTrade.reset();
+    const Economy::TradeOffer offer = pendingTrade;
+    pendingTrade = {};
     if (!accept) {
         return;
     }
 
     // if accepted then try to apply it
-    if (!Economy::applyTrade(offer, board)) {
+    vector<Ownable *> transferred;
+    if (!Economy::applyTrade(offer, board, transferred)) {
         cout << "That trade is no longer allowed.\n";
         return;
     }
 
     // accepted nice
     cout << "Trade accepted.\n";
+    queueMortgageTransfers(transferred);
+    tryPayDebt();
     notifyObservers();
 }
 
-void Game::improve(const string &property, const string &action) {
+void Game::improve(const string &name, const string &action) {
+    if (hasPendingDecision() || (getPaymentDebtor() != nullptr && action == "buy")) {
+        cout << "Finish the current decision or debt first.\n";
+        return;
+    }
+
     // Find hte property, then cast it into academicbuilding if its one
     auto *building = dynamic_cast<AcademicBuilding *>(findProperty(name));
 
@@ -427,7 +511,7 @@ void Game::improve(const string &property, const string &action) {
     }
 
     // Find the current player
-    Player &player = getPlayer(getCurrentPlayerIndex());
+    Player &player = actingPlayer();
     bool success = false;
 
     // If they want to buy improvement then try it, if they want to sell then try it
@@ -440,23 +524,38 @@ void Game::improve(const string &property, const string &action) {
     // Try to see if it worked
     if (!success) {
         cout << "Can't " << action << " an improvement on " << name << ".\n";
+        return;
     }
+    tryPayDebt();
+    notifyObservers();
 }
 
-void Game::mortgage(const string &property) {
+void Game::mortgage(const string &name) {
+    if (hasPendingDecision()) {
+        cout << "Finish the current decision first.\n";
+        return;
+    }
+
     // Find the property, and the current player
     Ownable *property = findProperty(name);
-    Player &player = getPlayer(getCurrentPlayerIndex());
+    Player &player = actingPlayer();
 
     // check if property exists and if player can mortgage it, if cant tell em
     if (property == nullptr || !Economy::mortgage(player, *property)) {
         cout << "Can't mortgage " << name << ".\n";
+        return;
     }
 
-    // if it passed then that means it properly mortgaged too yay
+    tryPayDebt();
+    notifyObservers();
 }
 
-void Game::unmortgage(const string &property) {
+void Game::unmortgage(const string &name) {
+    if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
+        cout << "Finish the current decision or debt first.\n";
+        return;
+    }
+
     // Find the property, and the current player
     Ownable *property = findProperty(name);
     Player &player = getPlayer(getCurrentPlayerIndex());
@@ -469,10 +568,109 @@ void Game::unmortgage(const string &property) {
     // if it passed then that means it properly unmortgaged too yay
 }
 
-void Game::bankrupt();
+void Game::bankrupt() {
+    if (hasPendingDecision()) {
+        cout << "Finish the current decision first.\n";
+        return;
+    }
+
+    Player *debtor = mortgageFeeDebtor();
+    Player *creditor = nullptr;
+    if (debtor == nullptr) {
+        debtor = paymentDebtor;
+        creditor = paymentCreditor;
+    }
+    if (debtor == nullptr || debtor->getCash() >= getAmountOwed()) {
+        cout << "You can declare bankruptcy only when you can't pay a debt.\n";
+        return;
+    }
+
+    const auto result = Economy::settleBankruptcy(*debtor, creditor, board);
+    if (paymentDebtor == debtor) {
+        paymentDebtor = nullptr;
+        paymentCreditor = nullptr;
+        amountOwed = 0;
+    } else if (paymentCreditor == debtor) {
+        paymentCreditor = nullptr;
+    }
+    mortgageTransfers.erase(
+        remove_if(mortgageTransfers.begin(), mortgageTransfers.end(),
+                  [debtor](const auto &transfer) { return transfer.second == debtor; }),
+        mortgageTransfers.end());
+
+    cout << debtor->getName() << " declared bankruptcy.\n";
+    const bool gameOver = isOver();
+    if (debtor == &getPlayer(getCurrentPlayerIndex())) {
+        turnController.clearPendingTimsMove();
+        if (!gameOver) {
+            turnController.advanceTurn();
+        }
+    }
+
+    if (!gameOver) {
+        queueMortgageTransfers(result.mortPropTransfer);
+        auctions.enqueue(result.propToAuction);
+        if (!auctions.hasPending()) {
+            tryPayDebt();
+        }
+    } else if (result.mortgageFees > 0) {
+        requestPayment(*creditor, result.mortgageFees, nullptr);
+    }
+    notifyObservers();
+}
+
+Player *Game::mortgageFeeDebtor() const {
+    if (mortgageTransfers.empty() || mortgageFeePaid) {
+        return nullptr;
+    }
+    return mortgageTransfers.front().second;
+}
+
+const Player *Game::getPaymentDebtor() const {
+    if (const Player *recipient = mortgageFeeDebtor()) {
+        return recipient;
+    }
+    return paymentDebtor;
+}
+
+int Game::getAmountOwed() const {
+    if (mortgageFeeDebtor() != nullptr) {
+        return Economy::mortgageFee(*mortgageTransfers.front().first);
+    }
+    return amountOwed;
+}
+
+void Game::queueMortgageTransfers(const vector<Ownable *> &properties) {
+    for (Ownable *property : properties) {
+        mortgageTransfers.push_back({property, property->getOwner()});
+    }
+}
+
+const Ownable *Game::getMortgageTransfer() const {
+    if (!mortgageFeePaid || mortgageTransfers.empty()) {
+        return nullptr;
+    }
+    return mortgageTransfers.front().first;
+}
+
+bool Game::answerMortgageTransfer(bool unmortgageProperty) {
+    if (getMortgageTransfer() == nullptr) {
+        return false;
+    }
+
+    const auto &[property, recipient] = mortgageTransfers.front();
+    if (unmortgageProperty && !Economy::unmortgage(*recipient, *property, true)) {
+        return false;
+    }
+
+    mortgageTransfers.erase(mortgageTransfers.begin());
+    mortgageFeePaid = false;
+    tryPayDebt();
+    notifyObservers();
+    return true;
+}
 
 void Game::printAssets(const Player &player) const {
-    const Player &player = getPlayer(getCurrentPlayerIndex());
     cout << player.getName() << " has $" << player.getCash() << ".\n";
 
     for (const Ownable *property : Economy::getOwnedProperties(player, board)) {
@@ -481,7 +679,7 @@ void Game::printAssets(const Player &player) const {
 }
 
 void Game::assets() {
-    printAssets(getPlayer(getCurrentPlayerIndex()));
+    printAssets(actingPlayer());
 }
 
 void Game::all() {
@@ -491,6 +689,11 @@ void Game::all() {
 }
 
 void Game::save(const string &filename) {
+    if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
+        cout << "Finish the current decision or debt before saving.\n";
+        return;
+    }
+
     SaveManager manager;
     if (manager.save(*this, filename, cout)) {
         cout << "Saved to " << filename << ".\n";

@@ -7,8 +7,39 @@ import <iostream>;
 import <sstream>;
 import <string>;
 import <vector>;
+import <memory>;
 
 using namespace std;
+
+void AuctionQueue::addPlayer(Player &player) {
+    players.push_back(&player);
+}
+
+void AuctionQueue::enqueue(const vector<Ownable *> &properties) {
+    pending.insert(pending.end(), properties.begin(), properties.end());
+}
+
+bool AuctionQueue::hasPending() const {
+    return active || !pending.empty();
+}
+
+Auction *AuctionQueue::getActive() {
+    if (!active && !pending.empty()) {
+        vector<Player *> bidders;
+        for (Player *player : players) {
+            if (!player->getBankrupt()) {
+                bidders.push_back(player);
+            }
+        }
+        active = make_unique<Auction>(*pending.front(), bidders);
+        pending.erase(pending.begin());
+    }
+    return active.get();
+}
+
+void AuctionQueue::finish() {
+    active.reset();
+}
 
 void Auction::nextBidder() {
     auto numBidders = bidders.size();
@@ -37,7 +68,7 @@ Player *Auction::getWinner() const {
     return nullptr; // if nobody bid
 }
 
-int Auction::getWinningBid() const {
+Money Auction::getWinningBid() const {
     return highestBid;
 }
 
@@ -45,7 +76,7 @@ bool Auction::isOver() const {
     return bidders.empty() || getWinner() != nullptr;
 }
 
-bool Auction::placeBid(Player &player, int amount) {
+bool Auction::placeBid(Player &player, Money amount) {
     // Check the turn, bid amount, and available cash before advancing
     // An invalid bid leaves the same bidder at the prompt
     if (getBidder() != &player || amount <= highestBid || amount > player.getCash()) {
@@ -109,7 +140,7 @@ void Auction::bidding(istream &in, ostream &out) {
             }
         } else {
             istringstream num{word};
-            int amt;
+            Money amt;
             char trailing;
 
             if (!(num >> amt) || (num >> trailing)) {

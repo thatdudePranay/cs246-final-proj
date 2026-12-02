@@ -4,11 +4,13 @@ import <string>;
 using namespace std;
 
 const int TIMSLINEPOS = 10;
+export using Money = long long;
+export const int MAX_TIMS_CUPS = 4;
 
 export class Player{
     string name;
     char piece; 
-    int cash;
+    Money cash;
     int position;
     int timsCups;
     bool inTimsLine;
@@ -22,7 +24,7 @@ export class Player{
     Player(const string& name, char piece);
     
     // Constructor for saved game cuz it has more saved info
-    Player(const string& name, char piece, int cash, int position,
+    Player(const string& name, char piece, Money cash, int position,
         int timsCups, bool inTimsLine, int turnsInTimsLine);
 
     // Need custom destructor to decrement static totalTimsCups on destruction, also delete copy/move
@@ -35,7 +37,7 @@ export class Player{
     // Getter functions
     const string &getName() const;
     char getPiece() const;
-    int getCash() const;
+    Money getCash() const;
     int getPosition() const;
     int getTimsCups() const;
     bool getInTimsLine() const;
@@ -45,8 +47,8 @@ export class Player{
 
     // Setter functions
     void setPosition(int newPosition);
-    void receiveMoney(int amount);
-    bool payMoney(int amount); // False if player lacks cash
+    void receiveMoney(Money amount);
+    bool payMoney(Money amount); // False if player lacks cash
     void setBankrupt(bool status);
 
     // Cup usage/gainage

@@ -13,7 +13,7 @@ const int TUITION_TIERS = 6;
 export class AcademicBuilding : public Ownable {
     int improvements;
     int improvementCost;
-    vector<int> tuition(TUITION_TIERS);
+    vector<int> tuition;
     Monopoly *monopoly;
 
   protected:

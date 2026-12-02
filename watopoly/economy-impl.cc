@@ -4,11 +4,15 @@ import <limits>;
 import <vector>;
 import AcademicBuilding;
 import Board;
+import Monopoly;
 import Ownable;
 import Player;
 import Square;
 
 using namespace std;
+
+const int FLAT_TUITION = 300;
+const int TUITION_PERCENT_DIVISOR = 10;
 
 /*
 SYNTAX TO CHECK IF A GIVEN PROPERTY'S MONOPOLY'S PROPERTIES ALL HAVE SAME OWNER
@@ -17,7 +21,11 @@ if (!building.getMonopoly()->isOwnedBy(player)) {
     return;
 }*/
 
-bool Economy::tryPayment(Player &payer, int amount, Player *creditor) {
+bool Economy::tryPayment(Player &payer, Money amount, Player *creditor) {
+    if (amount < 0 || (creditor != nullptr &&
+                      amount > numeric_limits<Money>::max() - creditor->getCash())) {
+        return false;
+    }
     // If you cannot pay, return false, caller will begin bankruptcy procedure
     if (!payer.payMoney(amount)) {
         return false;
@@ -32,7 +40,7 @@ bool Economy::tryPayment(Player &payer, int amount, Player *creditor) {
     }
 }
 
-bool Economy::buyProperty(Player &buyer, Ownable &property, int price) {
+bool Economy::buyProperty(Player &buyer, Ownable &property, Money price) {
     // Already owned
     if (property.getOwner() != nullptr) { return false; }
 
@@ -87,7 +95,20 @@ bool Economy::unmortgage(Player &owner, Ownable &property, bool immediatelyAfter
     return true;
 }
 
-bool Economy::buyImprovement(Player &owner, AcademicBuilding &building, const Board &board) {
+Economy::MortgageTransferResult Economy::processMortgageTransfer(
+    Player &recipient, Ownable &property, bool feePaid) {
+    if (!feePaid && !tryPayment(recipient, mortgageFee(property))) {
+        return MortgageTransferResult::needsPayment;
+    }
+
+    // The fee is due even if the property has since changed hands.
+    if (property.getOwner() == &recipient && property.isMortgaged()) {
+        return MortgageTransferResult::offerUnmortgage;
+    }
+    return MortgageTransferResult::complete;
+}
+
+static bool buyImprovement(Player &owner, AcademicBuilding &building) {
     // Not owned by you
     if (building.getOwner() != &owner) { return false; }
 
@@ -97,9 +118,10 @@ bool Economy::buyImprovement(Player &owner, AcademicBuilding &building, const Bo
     // Have you already maxed out improvements
     if (building.getImprovements() >= 5) { return false; }
 
-    // Check if you own the monopoly
-    // implement later
-    // woot woot woot woot, pranay finish up
+    const Monopoly *monopoly = building.getMonopoly();
+    if (monopoly == nullptr || !monopoly->isOwnedBy(owner)) {
+        return false;
+    }
 
     // Can't afford the improvement
     if (!owner.payMoney(building.getImprovementCost())) { return false; }
@@ -110,7 +132,7 @@ bool Economy::buyImprovement(Player &owner, AcademicBuilding &building, const Bo
     return true;
 }
 
-bool Economy::sellImprovement(Player &owner, AcademicBuilding &building) {
+static bool sellImprovement(Player &owner, AcademicBuilding &building) {
     // Not owned by you
     if (building.getOwner() != &owner) { return false; }
 
@@ -122,8 +144,19 @@ bool Economy::sellImprovement(Player &owner, AcademicBuilding &building) {
 
     // Else you can sell improvement
     building.sellImprovement();
-    owner.receiveMoney(0.5 * building.getImprovementCost());
+    owner.receiveMoney(building.getImprovementCost() / 2);
     return true;
+}
+
+bool Economy::changeImprovement(Player &owner, Ownable &property, bool buy) {
+    auto *building = dynamic_cast<AcademicBuilding *>(&property);
+    if (building == nullptr) {
+        return false;
+    }
+    if (buy) {
+        return buyImprovement(owner, *building);
+    }
+    return sellImprovement(owner, *building);
 }
 
 bool Economy::canTradeBuilding(const Ownable &property, const Board &board) {
@@ -153,15 +186,14 @@ bool Economy::canTradeBuilding(const Ownable &property, const Board &board) {
     return true;
 }
 
-bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
+bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, Money price, const Board &board) {
     if (&seller == &buyer || seller.getBankrupt() || buyer.getBankrupt()) {
         return false;
     }
 
-    const long long sellerBalance = static_cast<long long>(seller.getCash()) + price;
     return property.getOwner() == &seller &&
            price >= 0 && buyer.getCash() >= price &&
-           sellerBalance <= numeric_limits<int>::max() &&
+           price <= numeric_limits<Money>::max() - seller.getCash() &&
            canTradeBuilding(property, board);
 }
 
@@ -175,33 +207,27 @@ bool Economy::canSwapProperties(Player &first, Ownable &firstProp, Player &secon
 }
 
 // check if the trade is allowed in general
-const char *Economy::tradeError(const TradeOffer &offer, const Board &board) {
+bool Economy::canTrade(const TradeOffer &offer, const Board &board) {
     if (offer.offerer == nullptr || offer.recipient == nullptr ||
         (offer.give == nullptr && offer.receive == nullptr)) {
-        return "That trade isn't allowed.";
+        return false;
     }
-    if ((offer.give != nullptr && offer.give->isMortgaged()) ||
-        (offer.receive != nullptr && offer.receive->isMortgaged())) {
-        return "Mortgage transfer fees aren't supported yet.";
-    }
-
     Player &offerer = *offer.offerer;
     Player &recipient = *offer.recipient;
-    bool allowed;
     if (offer.give == nullptr) {
-        allowed = canTradePropertyForCash(recipient, offerer, *offer.receive, offer.cash, board);
-    } else if (offer.receive == nullptr) {
-        allowed = canTradePropertyForCash(offerer, recipient, *offer.give, offer.cash, board);
-    } else {
-        allowed = canSwapProperties(offerer, *offer.give, recipient, *offer.receive, board);
+        return canTradePropertyForCash(recipient, offerer, *offer.receive, offer.cash, board);
     }
-    return allowed ? nullptr : "That trade isn't allowed.";
+    if (offer.receive == nullptr) {
+        return canTradePropertyForCash(offerer, recipient, *offer.give, offer.cash, board);
+    }
+    return canSwapProperties(offerer, *offer.give, recipient, *offer.receive, board);
 }
 
 // apply the trade offer
-bool Economy::applyTrade(const TradeOffer &offer, const Board &board) {
+bool Economy::applyTrade(const TradeOffer &offer, const Board &board,
+                         vector<Ownable *> &mortgagedTransfers) {
     // see if theres any errors with the offer
-    if (tradeError(offer, board)) {
+    if (!canTrade(offer, board)) {
         return false;
     }
 
@@ -217,11 +243,18 @@ bool Economy::applyTrade(const TradeOffer &offer, const Board &board) {
     } else {
         swapProperties(offerer, *offer.give, recipient, *offer.receive, board);
     }
+
+    if (offer.give != nullptr && offer.give->isMortgaged()) {
+        mortgagedTransfers.push_back(offer.give);
+    }
+    if (offer.receive != nullptr && offer.receive->isMortgaged()) {
+        mortgagedTransfers.push_back(offer.receive);
+    }
     return true;
 }
 
 // Game calls these after validation and acceptance, with cash and ownership unchanged since validation.
-void Economy::tradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
+void Economy::tradePropertyForCash(Player &seller, Player &buyer, Ownable &property, Money price, const Board &board) {
     buyer.payMoney(price);
     seller.receiveMoney(price);
     property.setOwner(&buyer);
@@ -232,27 +265,11 @@ void Economy::swapProperties(Player &first, Ownable &firstProp, Player &second, 
     secondProp.setOwner(&first);
 }
 
-vector<const Ownable *> Economy::getOwnedProperties(const Player &owner, const Board &board) {
-    // Properties list
-    vector<const Ownable *> properties;
-
-    // Go through the entire board, for each board dynamic cast into ownable
-    // If it is an Ownable, then see if the owner is the player, if so add it to list 
-    for (int i = 0; i < board.getSize(); ++i) {
-        const auto *property = dynamic_cast<const Ownable *>(&board.getSquare(i));
-        if (property != nullptr && property->getOwner() == &owner) {
-            properties.push_back(property);
-        }
-    }
-
-    return properties;
-}
-
-int Economy::calculateNetWorth(const Player &owner, const Board &board) {
-    int total = owner.getCash();
+Money Economy::calculateNetWorth(const Player &owner, const Board &board) {
+    Money total = owner.getCash();
 
     // Iterate through the entire list of owned properties, add the total purchase cost to it
-    for (const Ownable *property : getOwnedProperties(owner, board)) {
+    for (const Ownable *property : board.getOwnedProperties(owner)) {
         total += property->getPurchaseCost();
 
         // Dynamic cast into academicbuilding to see if it can have improvements, if it does then add those costs
@@ -268,9 +285,17 @@ int Economy::calculateNetWorth(const Player &owner, const Board &board) {
     return total;
 }
 
+Economy::TuitionOffer Economy::quoteTuition(const Player &player, const Board &board) {
+    return {FLAT_TUITION, calculateNetWorth(player, board) / TUITION_PERCENT_DIVISOR};
+}
+
+bool Economy::canDeclareBankruptcy(const Player &debtor, Money amountOwed) {
+    return !debtor.getBankrupt() && debtor.getCash() < amountOwed;
+}
+
 Economy::BankruptcyResult Economy::settleBankruptcy(Player &debtor, Player *creditor, Board &board) {
     BankruptcyResult result;
-    int cash = debtor.getCash();
+    Money cash = debtor.getCash();
 
     // If the creditor is not bank, ie they landed on someones building
     debtor.payMoney(cash);
@@ -309,8 +334,8 @@ Economy::BankruptcyResult Economy::settleBankruptcy(Player &debtor, Player *cred
             }
             result.propToAuction.push_back(property);
         } else if (property->isMortgaged()) {
-            // Game uses this list to manage new owner's mortgage fees
             result.mortPropTransfer.push_back(property);
+            result.mortgageFees += mortgageFee(*property);
         }
     }
 

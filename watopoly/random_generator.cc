@@ -10,7 +10,8 @@ export class RandomGenerator {
   public:
     
     RandomGenerator();
-    RandomGenerator(unisgned seed);
+    RandomGenerator(unsigned seed);
     int randomInt(int low, int high);
+    int rollDie();
 
 };

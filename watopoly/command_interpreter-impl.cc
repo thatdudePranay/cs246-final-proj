@@ -4,6 +4,7 @@ import <iostream>;
 import <sstream>;
 import <string>;
 import Auction;
+import Game;
 import Ownable;
 import Player;
 
@@ -19,10 +20,10 @@ void CommandInterpreter::run() {
         // Run a pending auction before asking for another command.
         if (Auction *auction = game.getActiveAuction()) {
             auction->bidding(in, out);
-            game.finishAuction();
 
             // The auction may have stopped because the input stream ended
             if (!in) break;
+            game.finishAuction();
             continue;
         }
 
@@ -55,6 +56,22 @@ void CommandInterpreter::run() {
             continue;
         }
 
+        if (const int tuition = game.getTuitionOffer(); tuition >= 0) {
+            out << "Pay $" << FLAT_TUITION << " or 10% of net worth ($"
+                << tuition << ")? Enter flat or percent: ";
+            if (!getline(in, line)) break;
+
+            istringstream answer{line};
+            string choice, extra;
+            if ((answer >> choice) && !(answer >> extra) &&
+                (choice == "flat" || choice == "percent")) {
+                game.payTuition(choice == "percent");
+            } else {
+                out << "Please enter flat or percent.\n";
+            }
+            continue;
+        }
+
         // If they're on third turn in tims, they gottttta leave
         if (game.hasPendingTimsMove()) {
             out << "Enter pay or cup to leave Tims: ";
@@ -83,8 +100,29 @@ void CommandInterpreter::run() {
             continue;
         }
 
-        // With no decision pending, read a normal command, and then interpret
-        out << game.currentPlayerName() << ">> ";
+        if (const Ownable *property = game.getMortgageTransfer()) {
+            out << property->getOwner()->getName() << ", " << property->getName()
+                << " is mortgaged. Enter unmortgage or keep: ";
+            if (!getline(in, line)) break;
+
+            istringstream answer{line};
+            string choice, extra;
+            if (!(answer >> choice) || (answer >> extra) ||
+                (choice != "unmortgage" && choice != "keep")) {
+                out << "Please enter unmortgage or keep.\n";
+            } else if (!game.answerMortgageTransfer(choice == "unmortgage")) {
+                out << "You can't afford to unmortgage it. You can enter keep.\n";
+            }
+            continue;
+        }
+
+        if (const Player *debtor = game.getPaymentDebtor()) {
+            out << debtor->getName() << " owes $" << game.getAmountOwed()
+                << ". Mortgage, sell improvements, trade, or declare bankruptcy.\n"
+                << debtor->getName() << ">> ";
+        } else {
+            out << game.currentPlayerName() << ">> ";
+        }
         if (!getline(in, line)) break;
         interpret(line);
     }

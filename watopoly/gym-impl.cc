@@ -14,4 +14,5 @@ int Gym::calculateFee(GameContext &game) const {
     } else if (count == 2) {
         return 10 * diceSum;
     }
+    return 0;
 }
