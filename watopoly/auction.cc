@@ -30,9 +30,8 @@ export class Auction {
 
     bool isOver() const;
 
-    // UML funcs
-    void placeBid(Player &player, int amount);   
-    void withdraw(Player &player);    // if player doesn't bid            
+    bool placeBid(Player &player, int amount);
+    bool withdraw(Player &player);
 
     void bidding(istream &in, ostream &out);
 
