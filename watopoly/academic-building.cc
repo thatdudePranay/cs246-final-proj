@@ -4,6 +4,7 @@ import <string>;
 import <vector>;
 import Ownable;
 import GameContext;
+import Monopoly;
 
 using namespace std;
 
@@ -13,6 +14,7 @@ export class AcademicBuilding : public Ownable {
     int improvements;
     int improvementCost;
     vector<int> tuition(TUITION_TIERS);
+    Monopoly *monopoly;
 
   protected:
     int calculateFee(GameContext &game) const override;
@@ -24,4 +26,7 @@ export class AcademicBuilding : public Ownable {
     
     void buildImprovement() override;
     void sellImprovement();
+
+    Monopoly *getMonopoly() const;
+    void setMonopoly(Monopoly *monopoly);
 };

@@ -7,10 +7,14 @@ import <vector>;
 import Auction;
 import Board;
 import GameContext;
+import Ownable;
 import Player;
 import RandomGenerator;
 import Subject;
 import TurnController;
+import Residence;
+import Gym;
+import Square;
 
 using namespace std;
 
@@ -47,4 +51,18 @@ export class Game : public Subject, public GameContext {
         int countResidencesOwned(const Player &player) const override;
         int countGymsOwned(const Player &player) const override; 
         int rollDie() override;
+
+        bool isOver() const;
+        string currentPlayerName() const;
+        string winnerName() const;
+
+        void trade(const string &name, const string &give, const string &receive);
+        void improve(const string &property, const string &action);
+        void mortgage(const string &property);
+        void unmortgage(const string &property);
+        void bankrupt();
+        void assets();
+        void all();
+        void save(const string &filename);
+
 };
