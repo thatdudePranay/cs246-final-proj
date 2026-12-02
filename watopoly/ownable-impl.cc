@@ -33,6 +33,10 @@ void Ownable::action(GameContext &game, Player &player) {
     // otherwise we'd calculate the tutition cost the player who landed owes
     // and request payment
 
+    // Check if owner is empty
+    if (getOwner() == nullptr) {
+        game.offerPurchase(getPosition());
+    }
 }
 
 bool Ownable::isOwnable() const { return true; }

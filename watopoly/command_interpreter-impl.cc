@@ -4,6 +4,7 @@ import <iostream>;
 import <sstream>;
 import <string>;
 import Auction;
+import Ownable;
 
 using namespace std;
 
@@ -27,8 +28,8 @@ void CommandInterpreter::run() {
         // Game supplies the name and price for the prompt
         // Check if we want to prompt for a purchase offer
         if (auto offer = game.getPurchaseOffer()) {
-            out << "Buy " << offer->propertyName << " for $"
-                << offer->price << "? Enter buy or decline: ";
+            out << "Buy " << offer->getName() << " for $"
+                << offer->getPurchaseCost() << "? Enter buy or decline: ";
 
             if (!getline(in, line)) break;
 

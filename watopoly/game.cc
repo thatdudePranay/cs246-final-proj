@@ -15,15 +15,22 @@ import TurnController;
 import Residence;
 import Gym;
 import Square;
+import AcademicBuilding;
 
 using namespace std;
 
 export class Game : public Subject, public GameContext {
-    Board board; 
+    Board board;
     vector<unique_ptr<Player>> players;
     TurnController turnController;
     RandomGenerator randomGenerator;
-    optional<Auction> activeAuction;
+    unique_ptr<Auction> activeAuction;
+    Ownable *offeredProperty = nullptr; // property being offered at a time
+    int amountOwed = 0; // the amount owed by the current player
+    Player *paymentCreditor = nullptr; // creditor of the current owement if it exists, nullptr means bank
+
+    // getter/finder for finding the property
+    Ownable *findProperty(const string &name); 
 
     public:
         Game(int playerCount);  
@@ -33,12 +40,14 @@ export class Game : public Subject, public GameContext {
 
         // funcs used for the SaveManager module
         void addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine);
+        
+        // Getters for SaveManager module
         Board& getBoard();
         int getNumPlayers() const;
         Player& getPlayer(int i);
-        int getCurrentPlayerIndex() const;
+        int getCurrentPlayerIndex() const; // basically a wrapper around turncontroller
         
-
+        // A bunch of core gameplay stuff
         void roll();
         void roll(int die1, int die2);
         void nextTurn();
@@ -46,23 +55,43 @@ export class Game : public Subject, public GameContext {
         void movePlayer(Player &player, int steps);
         void sendToTims(Player &player); 
         void awardMoney(Player &player, int amount);
-        void requestPayment(Player &player, int amount);
+        void requestPayment(Player &player, int amount, Player *creditor);
         int randomInt(int low, int high) override;
         int countResidencesOwned(const Player &player) const override;
         int countGymsOwned(const Player &player) const override; 
         int rollDie() override;
 
+        // A bunch of funcs for dealing with buying offers 
+        // getter and setter for dealing with purchaseOffer
+        const Ownable *getPurchaseOffer() const;
+        void offerPurchase(int position) override;
+        bool buyOfferedProperty();
+        void declineOfferedProperty();
+
+        // Auction stuff, getter and setter
+        Auction *getActiveAuction();
+        void finishAuction();
+
+        // Check if exactly 1 player remains
         bool isOver() const;
+
+        // Getters for getting the current player name and winner names
         string currentPlayerName() const;
         string winnerName() const;
 
+        // These are basically all wrapper functions that game use, has some other barebone checks stuff
+        // but will then use like economy's stuff fr fr fr
         void trade(const string &name, const string &give, const string &receive);
         void improve(const string &property, const string &action);
         void mortgage(const string &property);
         void unmortgage(const string &property);
         void bankrupt();
+
+        // Shows the property and updated cash balance of players (or all players)
+        void printAssets(const Player &player) const; // maybe move this to display or smthn icl
         void assets();
         void all();
-        void save(const string &filename);
 
+        // wrapper to savemanager stuff
+        void save(const string &filename);
 };
