@@ -3,6 +3,7 @@ module CommandInterpreter;
 import <iostream>;
 import <sstream>;
 import <string>;
+import Auction;
 
 using namespace std;
 
@@ -13,15 +14,52 @@ void CommandInterpreter::run() {
     string line;
 
     while(game.isOver() == false) {
-        out << game.currentPlayerName() << ">> ";
+        // Run a pending auction before asking for another command.
+        if (Auction *auction = game.getActiveAuction()) {
+            auction->bidding(in, out);
+            game.finishAuction();
 
-        if (!getline(in, line)) {
-            break;
+            // The auction may have stopped because the input stream ended
+            if (!in) break;
+            continue;
         }
-        
+
+        // Game supplies the name and price for the prompt
+        // Check if we want to prompt for a purchase offer
+        if (auto offer = game.getPurchaseOffer()) {
+            out << "Buy " << offer->propertyName << " for $"
+                << offer->price << "? Enter buy or decline: ";
+
+            if (!getline(in, line)) break;
+
+            // Read exactly one word, allowing spaces around it.
+            istringstream answer{line};
+            string choice, extra;
+
+            if (!(answer >> choice) || (answer >> extra)) {
+                out << "Please enter buy or decline.\n";
+            } else if (choice == "buy") {
+                if (!game.buyOfferedProperty()) {
+                    out << "Purchase failed. Enter decline to start an auction.\n";
+                }
+            } else if (choice == "decline") {
+                game.declineOfferedProperty();
+            } else {
+                out << "Please enter buy or decline.\n";
+            }
+
+            // Recheck Game on the next iteration
+            // A decline creates an auction, while an invalid answer leaves the purchase offer pending
+            continue;
+        }
+
+        // With no decision pending, read a normal command, and then interpret
+        out << game.currentPlayerName() << ">> ";
+        if (!getline(in, line)) break;
         interpret(line);
     }
 
+    // Input can also end mid-game, so check before announcing a winner
     if (game.isOver() == true) {
         out << "With all the other players declaring bankruptcy, " << game.winnerName() << " has won Watopoly!" << endl; 
     }
@@ -36,17 +74,35 @@ void CommandInterpreter::interpret(const string &line) {
     }
 
     if (cmd == "roll") {
+        string first, second, third;
+        
+        // A plain "roll" works in either mode
+        if (!(iss >> first)) {
+            game.roll();
+            return;
+        }
+
+        // Custom dice require testing mode, and also 2 args exactly
+        if (!testing || !(iss >> second) || (iss >> third)) {
+            out << "Enter roll (or roll <die1> <die2> in testing mode).\n";
+            return;
+        }
+
+        // Read each argument as a whole integer so stuff like "2abc" is rejected
+        istringstream firstDie{first};
+        istringstream secondDie{second};
         int die1, die2;
 
-        if(testing && (iss >> die1 >> die2)) { // if roll(die1, die2) (only for testing)
-            if (die1 < 0 || die2 < 0) {
-                out << "Roll (testing) command should be called as follows: roll <die1> <die2>" << endl;
-            } else {
-                game.roll(die1, die2);
-            }
-        } else { // if roll()
-            game.roll();
+        // Check if its valid
+        if (!(firstDie >> die1) || !firstDie.eof() || 
+            !(secondDie >> die2) || !secondDie.eof() || 
+            die1 < 0 || die2 < 0) {
+            out << "Enter two nonnegative integers.\n";
+            return;
         }
+
+        // All good, so roll the test one
+        game.roll(die1, die2);
     } else if (cmd == "next") {
         game.nextTurn();
     } else if (cmd == "trade") {
