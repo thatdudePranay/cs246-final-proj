@@ -3,8 +3,7 @@ module AcademicBuilding;
 using namespace std;
 
 AcademicBuilding::AcademicBuilding(const string &name, int position, int purchaseCost, int improvementCost, const vector<int> tuition(TUITION_TIERS))
-    : Ownable{name, position, purchaseCost}, 
-    improvements{0}, improvementCost{improvementCost}, tuition{tuition} {}
+    : Ownable{name, position, purchaseCost}, improvements{0}, improvementCost{improvementCost}, tuition{tuition}, monopoly{nullptr} {}
 
 int AcademicBuilding::getImprovements() const {
     return improvements;
@@ -27,5 +26,16 @@ void AcademicBuilding::sellImprovement() {
 }
 
 int AcademicBuilding::calculateFee(GameContext &game) const {
+     if (improvements == 0 &&monopoly != nullptr && getOwner() != nullptr && monopoly->isOwnedBy(*getOwner())) {
+        return tuition[0] * 2;
+    }
     return tuition[improvements];
+}
+
+Monopoly Monopoly *AcademicBuilding::getMonopoly() const {
+    return monopoly;
+}
+
+void AcademicBuilding::setMonopoly(Monopoly *monopoly) {
+    this->monopoly = monopoly;
 }
