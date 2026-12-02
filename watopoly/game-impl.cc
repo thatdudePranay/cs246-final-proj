@@ -3,7 +3,7 @@ module Game;
 using namespace std;
 
 // rn players{] intializes an empty vector , not a vecotr of player objects btw
-Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{}, economy{}, activeAuction{} {}
+Game::Game(int playerCount): board{}, players{}, turnController{}, randomGenerator{}, activeAuction{} {}
 
 void Game::addPlayer(const string &name, char piece) {
     players.push_back(make_unique<Player>(name, piece));
