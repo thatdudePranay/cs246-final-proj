@@ -14,7 +14,9 @@ import CoopFee;
 using namespace std;
 
 export class Board{
+    vector<unique_ptr<Monopoly>> monopolies;
     vector<unique_ptr<Square>> squares;
+    void addAcademicBuilding(const string &name, int position, int purchaseCost, int improvementCost, const vector<int> &tuition, Monopoly *monopoly);
 
   public:
     Board();
