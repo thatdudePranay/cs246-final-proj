@@ -24,6 +24,7 @@ export class AcademicBuilding : public Ownable {
     
     void buildImprovement() override;
     void sellImprovement();
+    void setImprovements(int count);
 
     Monopoly *getMonopoly() const;
     void setMonopoly(Monopoly *monopoly);
