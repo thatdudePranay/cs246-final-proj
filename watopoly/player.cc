@@ -3,7 +3,6 @@ import <string>;
 
 using namespace std;
 
-const int TIMSLINEPOS = 10;
 export const int MAX_TIMS_CUPS = 4;
 
 export class Player{
