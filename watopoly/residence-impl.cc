@@ -2,7 +2,7 @@ module Residence;
 
 using namespace std;
 
-Residence::Residence(const string &name, int position) : Ownable{name, position, 200} {}
+Residence::Residence(const string &name, int position) : Ownable {name, position, 200} {};
 
 int Residence::calculateFee(GameContext &game) const {
     // we'd need to get the number of residence's owned by the player to determine rent

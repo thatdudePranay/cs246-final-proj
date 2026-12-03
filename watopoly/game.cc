@@ -27,7 +27,6 @@ export class Game : public Subject, public GameContext {
     vector<unique_ptr<Player>> players;
     TurnController turnController;
     RandomGenerator randomGenerator;
-    AuctionQueue auctions;
     Ownable *offeredProperty = nullptr; // property being offered at a time
     Economy::TradeOffer pendingTrade{};
     int pendingTuition = -1;
@@ -37,16 +36,19 @@ export class Game : public Subject, public GameContext {
     vector<pair<Ownable *, Player *>> mortgageTransfers;
     bool mortgageFeePaid = false;
 
-    // getter/finder for finding the property
-    Ownable *findProperty(const string &name); 
-    bool hasPendingDecision() const;
-    Player &actingPlayer();
-    Player *mortgageFeeDebtor() const;
-    void queueMortgageTransfers(const vector<Ownable *> &properties);
-    void tryPayDebt();
-    void completeTimsRelease(Player &player);
+    // Messages
+    vector<string> messages;
 
     public:
+        // getter/finder for finding the property
+        Ownable *findProperty(const string &name); 
+        bool hasPendingDecision() const;
+        Player &actingPlayer();
+        Player *mortgageFeeDebtor() const;
+        void queueMortgageTransfers(const vector<Ownable *> &properties);
+        void tryPayDebt();
+        void completeTimsRelease(Player &player);
+
         Game(int playerCount);  
         
         // func to add players into vector, and also into the turnController stuff
@@ -61,6 +63,13 @@ export class Game : public Subject, public GameContext {
         Player& getPlayer(int i);
         int getCurrentPlayerIndex() const; // basically a wrapper around turncontroller
         
+        // Stuff for the display
+        const vector<unique_ptr<Player>> &getPlayers() const;
+        const Board &getBoard() const;
+        void addMessage(const string &message) override;
+        const vector<string> &getMessages() const;
+        void clearMessages();
+
         // A bunch of core gameplay stuff
         void roll();
         void roll(int die1, int die2);

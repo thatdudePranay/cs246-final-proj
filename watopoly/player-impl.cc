@@ -4,6 +4,8 @@ import <utility>;
 
 using namespace std;
 
+const int TIMSLINEPOS = 10;
+
 Player::Player(const string& name, char piece): name{name}, piece{piece}, 
     cash{1500}, position{0}, timsCups{0}, 
     inTimsLine{false}, turnsInTimsLine{0}, bankrupt{false} {}

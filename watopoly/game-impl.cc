@@ -18,6 +18,9 @@ import Residence;
 import SaveManager;
 import Square;
 import TurnController;
+import Square;
+import Residence;
+import Gym;
 
 using namespace std;
 
@@ -52,15 +55,35 @@ void Game::addPlayer(const string &name, char piece, int cash, int position, int
     auctions.addPlayer(*players.back());
 }
 
-Board& Game::getBoard() {
+const vector<unique_ptr<Player>> &Game::getPlayers() const {
+    return players;
+}
+
+const Board &Game::getBoard() const {
     return board;
 }
+Board &Game::getBoard() {
+    return board;
+}
+
+void Game::addMessage(const string &message) {
+    messages.push_back(message);
+}
+
+const vector<string> &Game::getMessages() const {
+    return messages;
+}
+
+void Game::clearMessages() {
+    messages.clear();
+}
+
 
 int Game::getNumPlayers() const {
     return players.size();
 }
 
-Player& Game::getPlayer(int i) {
+Player &Game::getPlayer(int i) {
     return *players[i];
 }
 
@@ -300,16 +323,16 @@ bool Game::tryAwardCup(Player &player) {
 }
 
 int Game::countResidencesOwned(const Player &player) const {
-
     int count = 0;
+
     for (int i = 0; i < board.getSize(); ++i) {
         const Square &square = board.getSquare(i);
 
         //casts square as a residence if it is, nullptr if it isn't
-        const Residence *res = dynamic_cast<const Residence*>(&square);
-        if(res != nullptr) {
-            if(res->getOwner() == &player) {
-                count++;
+        const Residence *residence = dynamic_cast<const Residence*>(&square);
+        if(residence != nullptr) {
+            if (residence->getOwner() == &player) {
+                ++count;
             }
         }
     }
@@ -317,14 +340,14 @@ int Game::countResidencesOwned(const Player &player) const {
 }
 
 int Game::countGymsOwned(const Player &player) const {
-
     int count = 0;
+
     for (int i = 0; i < board.getSize(); ++i) {
         const Square &square = board.getSquare(i);
         const Gym *gym = dynamic_cast<const Gym*>(&square);
         if(gym != nullptr) {
             if(gym->getOwner() == &player) {
-                count++;
+                ++count;
             }
         }
     }

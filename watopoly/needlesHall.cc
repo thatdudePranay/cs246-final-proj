@@ -9,4 +9,5 @@ export class NeedlesHall : public RandomEvent {
     void executeEvent(GameContext &game, Player &player) override;
   public:
     NeedlesHall(int position);
+    void executeEvent(GameContext &game, Player &player) override;
 };

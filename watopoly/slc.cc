@@ -8,4 +8,5 @@ export class SLC : public RandomEvent {
     void executeEvent(GameContext &game, Player &player) override;
   public:
     SLC(int position);
+    void executeEvent(GameContext &game, Player &player) override;
 };

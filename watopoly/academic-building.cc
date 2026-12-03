@@ -8,8 +8,6 @@ import Monopoly;
 
 using namespace std;
 
-const int TUITION_TIERS = 6;
-
 export class AcademicBuilding : public Ownable {
     int improvements;
     int improvementCost;

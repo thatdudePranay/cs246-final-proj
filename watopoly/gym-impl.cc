@@ -2,7 +2,7 @@ module Gym;
 
 using namespace std;
 
-Gym::Gym(const string &name, int position) : Ownable{name, position, 150} {}
+Gym::Gym(const string &name, int position) : Ownable{name, position, 150} {};
 
 int Gym::calculateFee(GameContext &game) const {
     // could eventually have Game enter a pending gym-roll state 
