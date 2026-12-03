@@ -119,5 +119,5 @@ export class Game : public Subject, public GameContext {
         bool answerMortgageTransfer(bool unmortgageProperty);
 
         // wrapper to savemanager stuff
-        void save(const string &filename);
+        // void save(const string &filename);
 };

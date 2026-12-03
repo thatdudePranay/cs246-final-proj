@@ -15,7 +15,6 @@ import Gym;
 import Ownable;
 import Player;
 import Residence;
-// import SaveManager;
 import Square;
 import TurnController;
 import Square;
@@ -537,16 +536,26 @@ bool Game::answerMortgageTransfer(bool unmortgageProperty) {
     return true;
 }
 
-void Game::save(const string &filename) {
-    // if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
-    //     addMessage("Finish the current decision or debt before saving.");
-    //     return;
-    // }
+// void Game::save(const string &filename) {
+//     // if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
+//     //     addMessage("Finish the current decision or debt before saving.");
+//     //     return;
+//     // }
 
-    // SaveManager manager;
-    // if (manager.save(*this, filename, cout)) {
-    //     addMessage("Saved to " + filename + ".");
-    // }
+//     // SaveManager manager;
+//     // if (manager.save(*this, filename, cout)) {
+//     //     addMessage("Saved to " + filename + ".");
+//     // }
+//     SaveManager saveManager;
 
-    addMessage("Saving is disabled in this test build.");
-}
+//     if (saveManager.save(*this, filename, cout)) {
+//         addMessage("Game successfully saved to " + filename + ".");
+//     } else {
+//         addMessage("Failed to save game.");
+//     }
+
+//     refreshDisplays();
+
+
+//     addMessage("Saving is disabled in this test build.");
+// }

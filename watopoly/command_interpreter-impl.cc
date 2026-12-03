@@ -9,6 +9,7 @@ import Economy;
 import Game;
 import Ownable;
 import Player;
+import SaveManager;
 
 using namespace std;
 
@@ -226,8 +227,15 @@ void CommandInterpreter::interpret(const string &line) {
     } else if (cmd == "save") {
         string filename;
         if (iss >> filename) {
-            game.save(filename);
+            SaveManager saveManager;
+            if (saveManager.save(game, filename, cout)) {
+                game.addMessage("Game successfully saved to " + filename + ".");
+            } else {
+                game.addMessage("Failed to save game.");
+            }  
             
+            game.refreshDisplays();
+
         } else {
             game.addMessage("Save command is: save <filename>");
         }
