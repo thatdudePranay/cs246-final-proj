@@ -39,3 +39,7 @@ Monopoly *AcademicBuilding::getMonopoly() const {
 void AcademicBuilding::setMonopoly(Monopoly *monopoly) {
     this->monopoly = monopoly;
 }
+
+void AcademicBuilding::setImprovements(int count) {
+    improvements = count;
+}
