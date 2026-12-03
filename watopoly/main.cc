@@ -8,6 +8,7 @@ import CommandInterpreter;
 import Game;
 import Display;
 import GraphicsDisplay;
+import Player;
 import SaveManager;
 
 using namespace std;
@@ -58,7 +59,7 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
 
-            istringstream input{line}
+            istringstream input{line};
             string extra;
 
             if (input >> numPlayers && numPlayers >= 2 && numPlayers <= 6 && !(input >> extra)) {
@@ -117,7 +118,7 @@ int main(int argc, char* argv[]) {
             }
             game.addPlayer(name, piece);
         }
-        game.addMessages("Welcome to Watopoly!");
+        game.addMessage("Welcome to Watopoly!");
     }
 
     Display display{game};
