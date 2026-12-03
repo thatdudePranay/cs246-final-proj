@@ -1,6 +1,7 @@
 export module GameContext;
 
 import Player;
+import <string>;
 
 export class GameContext {
   public:
@@ -15,5 +16,6 @@ export class GameContext {
     virtual int rollDie() = 0;
     virtual int randomInt(int low, int high) = 0;
     virtual bool tryAwardCup(Player &player) = 0;
+    virtual void addMessage(const std::string &message) = 0;
     virtual ~GameContext() = default;
 };

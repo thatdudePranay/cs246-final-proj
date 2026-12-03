@@ -3,8 +3,6 @@ import <string>;
 
 using namespace std;
 
-const int TIMSLINEPOS = 10;
-
 export class Player{
     string name;
     char piece; 

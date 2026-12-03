@@ -20,6 +20,7 @@ export class Game : public Subject, public GameContext {
     TurnController turnController;
     RandomGenerator randomGenerator;
     optional<Auction> activeAuction;
+    vector<string> messages;
 
     public:
         Game(int playerCount);  
@@ -34,6 +35,11 @@ export class Game : public Subject, public GameContext {
         Player& getPlayer(int i);
         int getCurrentPlayerIndex() const;
         
+        const vector<unique_ptr<Player>> &getPlayers() const;
+        const Board &getBoard() const;
+        void addMessage(const string &message) override;
+        const vector<string> &getMessages() const;
+        void clearMessages();
 
         void roll();
         void roll(int die1, int die2);

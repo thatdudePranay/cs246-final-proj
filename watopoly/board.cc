@@ -10,6 +10,7 @@ import CollectOsap;
 import PayTuition;
 import GooseNesting;
 import CoopFee;
+import Monopoly;
 
 using namespace std;
 
@@ -30,5 +31,5 @@ export class Board{
     Board(const Board &other) = delete;
     Board &operator=(const Board &other) = delete;
 
-    ~Board() = default;
+    ~Board();
 };

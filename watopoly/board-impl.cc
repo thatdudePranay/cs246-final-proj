@@ -4,6 +4,7 @@ import <memory>;
 import <vector>;
 import <array>;
 import <string>;
+import <utility>;
 
 import AcademicBuilding;
 import Residence;
@@ -13,7 +14,7 @@ import CollectOsap;
 import TimsLine;
 import GoToTims;
 import GooseNesting;
-import Tuition;
+import PayTuition;
 import CoopFee;
 import SLC;
 import NeedlesHall;
@@ -105,7 +106,7 @@ void Board::addAcademicBuilding(const string &name, int position, int purchaseCo
     auto building = make_unique<AcademicBuilding>(name, position, purchaseCost, improvementCost, tuition);
     building->setMonopoly(monopoly);
     monopoly->addProperty(building.get());
-    squares.push_back(std::move(building);
+    squares.push_back(std::move(building));
 }
 
 Square &Board::getSquare(int position) {
@@ -119,3 +120,5 @@ const Square &Board::getSquare(int position) const {
 int Board::getSize() const {
     return squares.size();
 }
+
+Board::~Board() = default;

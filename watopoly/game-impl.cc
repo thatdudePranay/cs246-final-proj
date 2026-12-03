@@ -1,5 +1,9 @@
 module Game;
 
+import Square;
+import Residence;
+import Gym;
+
 using namespace std;
 
 const int ONE_PERCENT_ODD_INT = 37;
@@ -12,24 +16,44 @@ void Game::addPlayer(const string &name, char piece) {
     turnController.addPlayer(*players.back());
 }
 
-void addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine) {
-    players.push_back(make_unique<Player>(name, piece, cash, position, timsCups, inTimsLine, turnsInTimsline));
+void Game::addPlayer(const string &name, char piece, int cash, int position, int timsCups, bool inTimsLine, int turnsInTimsLine) {
+    players.push_back(make_unique<Player>(name, piece, cash, position, timsCups, inTimsLine, turnsInTimsLine));
     turnController.addPlayer(*players.back());
 }
 
-Board& getBoard() {
+const vector<unique_ptr<Player>> &Game::getPlayers() const {
+    return players;
+}
+
+const Board &Game::getBoard() const {
+    return board;
+}
+Board &Game::getBoard() {
     return board;
 }
 
-int getNumPlayers() const {
+void Game::addMessage(const string &message) {
+    messages.push_back(message);
+}
+
+const vector<string> &Game::getMessages() const {
+    return messages;
+}
+
+void Game::clearMessages() {
+    messages.clear();
+}
+
+
+int Game::getNumPlayers() const {
     return players.size();
 }
 
-Player& getPlayer(int i) {
+Player &Game::getPlayer(int i) {
     return *players[i];
 }
 
-int getCurrentPlayerIndex() const {
+int Game::getCurrentPlayerIndex() const {
     return turnController.getCurrentPlayerIndex();
 }
 
@@ -94,7 +118,7 @@ void Game::sendToTims(Player &player) {
 }
 
 void Game::awardMoney(Player &player, int amount) {
-    player.cash += amount;
+    player.receiveMoney(amount);
     //print with message for awarded?
 }
 void Game::requestPayment(Player &player, int amount) {}
@@ -104,7 +128,7 @@ int Game::randomInt(int low, int high) {
 }
 
 bool Game::tryAwardCup(Player &player) {
-    if(Player::totalTimsCups >= 4) {
+    if(Player::getTotalTimsCups() >= 4) {
         return false;
     }
     if (randomInt(1, 100) == ONE_PERCENT_ODD_INT) {
@@ -114,32 +138,32 @@ bool Game::tryAwardCup(Player &player) {
     return false;
 }
 
-int Game::countResidencesOwned(const Player &player) {
-
+int Game::countResidencesOwned(const Player &player) const {
     int count = 0;
+
     for (int i = 0; i < board.getSize(); ++i) {
         const Square &square = board.getSquare(i);
 
         //casts square as a residence if it is, nullptr if it isn't
-        const Residence *res = dynamic_cast<const Residence*>(&square);
+        const Residence *residence = dynamic_cast<const Residence*>(&square);
         if(residence != nullptr) {
-            if(residence->getOwner() == &player) {
-                count++;
+            if (residence->getOwner() == &player) {
+                ++count;
             }
         }
     }
     return count;
 }
 
-int Game::countGymsOwned(const Player &player) {
-
+int Game::countGymsOwned(const Player &player) const {
     int count = 0;
+
     for (int i = 0; i < board.getSize(); ++i) {
         const Square &square = board.getSquare(i);
-        const Gym &gym = dynamic_cast<const Gym*>(&square);
+        const Gym *gym = dynamic_cast<const Gym*>(&square);
         if(gym != nullptr) {
             if(gym->getOwner() == &player) {
-                count++;
+                ++count;
             }
         }
     }
