@@ -28,3 +28,7 @@ RandomGenerator::~RandomGenerator() noexcept = default;
 int RandomGenerator::randomInt(int low, int high) {
     return low;
 }
+
+int RandomGenerator::rollDie() {
+    return randomInt(1, 6);
+}

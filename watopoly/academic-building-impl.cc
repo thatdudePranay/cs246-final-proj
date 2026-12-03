@@ -1,5 +1,11 @@
 module AcademicBuilding;
 
+import <string>;
+import <vector>;
+import GameContext;
+import Monopoly;
+import Ownable;
+
 using namespace std;
 
 AcademicBuilding::AcademicBuilding(const string &name, int position, int purchaseCost, int improvementCost, const vector<int> &tuition)

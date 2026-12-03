@@ -3,6 +3,9 @@ export module Board;
 import <vector>;
 import <memory>;
 import Square;
+import Ownable;
+import Player;
+import <string>;
 import AcademicBuilding;
 import Residence;
 import Gym;
@@ -20,11 +23,22 @@ export class Board{
     void addAcademicBuilding(const string &name, int position, int purchaseCost, int improvementCost, const vector<int> &tuition, Monopoly *monopoly);
 
   public:
+    struct Movement {
+        int destination;
+        int osapBonus;
+    };
+
     Board();
 
     //gets the square/returns square address to info based on player posn
     Square &getSquare(int position);
     const Square &getSquare(int position) const;
+    Ownable *getOwnable(int position);
+    Ownable *findProperty(const string &name);
+    vector<const Ownable *> getOwnedProperties(const Player &owner) const;
+    int countResidencesOwned(const Player &owner) const;
+    int countGymsOwned(const Player &owner) const;
+    Movement calculateMovement(int position, int steps) const;
 
     int getSize() const;
 

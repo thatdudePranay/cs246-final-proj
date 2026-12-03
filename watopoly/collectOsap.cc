@@ -4,6 +4,8 @@ import Unownable;
 import GameContext;
 import Player;
 
+export const int OSAP_AWARD = 200;
+
 export class CollectOsap : public Unownable {
 
   public:

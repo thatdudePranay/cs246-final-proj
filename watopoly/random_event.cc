@@ -1,6 +1,7 @@
 export module RandomEvent;
 
 import <string>;
+import GameContext;
 import Unownable;
 import Player;
 import GameContext;

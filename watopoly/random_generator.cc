@@ -23,8 +23,7 @@ export class RandomGenerator {
 public:
     RandomGenerator();
     RandomGenerator(unsigned seed);
-
+    int rollDie();
     ~RandomGenerator() noexcept;
-
     int randomInt(int low, int high);
 };
