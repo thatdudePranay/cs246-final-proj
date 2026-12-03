@@ -52,7 +52,9 @@ OBJECTS = $(MODULES:.cc=.o) $(notdir $(IMPLEMENTATIONS:.cc=.o)) main.o
 
 .PHONY: all clean
 
+# Rebuild header units together so GCC cannot import stale cached dependencies.
 all:
+	rm -rf gcm.cache
 	$(CXXH) $(HEADERS)
 	$(CXX) -c $(MODULE_SOURCES)
 	$(CXX) -c $(IMPLEMENTATIONS)
