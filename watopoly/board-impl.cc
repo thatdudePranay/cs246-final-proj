@@ -9,7 +9,6 @@ import Residence;
 import Square;
 import <memory>;
 import <vector>;
-import <array>;
 import <string>;
 import <utility>;
 
@@ -160,6 +159,7 @@ int Board::countResidencesOwned(const Player &owner) const {
 }
 
 int Board::countGymsOwned(const Player &owner) const {
+    // Find all owned properties,  
     const auto properties = getOwnedProperties(owner);
     return count_if(properties.begin(), properties.end(), [](const Ownable *property) {
         return dynamic_cast<const Gym *>(property) != nullptr;
@@ -172,10 +172,11 @@ Board::Movement Board::calculateMovement(int position, int steps) const {
         return {-1, 0};
     }
 
-    const int destination = static_cast<int>((position + steps % size + size) % size);
+    // find the destination and then see if it passes OSAP square
+    const int destination = ((position + steps % size + size) % size);
     int passes = 0;
     if (steps > 0) {
-        // Landing on OSAP is paid by the square itself.
+        // Landing on OSAP is paid by the square itself
         passes = (steps - 1) / size + (position + (steps - 1) % size) / size;
     }
     return {destination, OSAP_AWARD * passes};

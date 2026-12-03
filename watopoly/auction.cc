@@ -48,6 +48,8 @@ export class AuctionQueue {
     void addPlayer(Player &player);
     void enqueue(const vector<Ownable *> &properties);
     bool hasPending() const;
+
+    // returns the current active auction, if there isn't one start the next queued auction
     Auction *getActive();
     void finish();
 };

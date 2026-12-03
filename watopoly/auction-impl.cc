@@ -26,12 +26,14 @@ bool AuctionQueue::hasPending() const {
 
 Auction *AuctionQueue::getActive() {
     if (!active && !pending.empty()) {
+        // build a list of players who can build in auction
         vector<Player *> bidders;
         for (Player *player : players) {
             if (!player->getBankrupt()) {
                 bidders.push_back(player);
             }
         }
+        // take the next property off the waiting list and make it the active auction
         active = make_unique<Auction>(*pending.front(), bidders);
         pending.erase(pending.begin());
     }
