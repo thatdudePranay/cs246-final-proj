@@ -9,6 +9,7 @@ int main(int argc, char* argv[]) {
     Display display{game};
 
     game.attach(&display);
+    cout << "\033[2J\033[H";
     display.render();
     // command interpreter stuff here and gameplay
     game.detach(&display);

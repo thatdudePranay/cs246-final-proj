@@ -8,5 +8,5 @@ import GameContext;
 export class NeedlesHall : public RandomEvent {
   public:
     NeedlesHall(int position);
-    void action(GameContext &game, Player &player);
+    void executeEvent(GameContext &game, Player &player) override;
 };
