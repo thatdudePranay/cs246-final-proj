@@ -1,8 +1,12 @@
+# run via:
+# make -f makefile.game-test check
+
 CXX = /usr/local/bin/g++-15.2.0
 CXXFLAGS = -std=c++20 -fmodules-ts -Wall
 
-TARGET = watopoly-test
+TARGET = watopoly-checks
 SRC = watopoly
+MAIN = tests/main.cc
 BUILD_DIR = .build/game-test
 
 HEADERS = algorithm array iostream limits memory sstream string utility vector
@@ -40,16 +44,21 @@ MODULE_SOURCES = $(addprefix $(SRC)/,$(MODULES))
 IMPLEMENTATIONS = $(filter-out $(SRC)/save_manager-impl.cc, $(wildcard $(SRC)/*-impl.cc))
 OBJECTS = $(MODULES:.cc=.o) $(notdir $(IMPLEMENTATIONS:.cc=.o)) main.o
 
-.PHONY: all clean
+.PHONY: all check clean
 
 all:
 	mkdir -p "$(BUILD_DIR)"
 	cd "$(BUILD_DIR)" && \
 	    $(CXX) $(CXXFLAGS) -c -x c++-system-header $(HEADERS) && \
 	    $(CXX) $(CXXFLAGS) -c $(foreach source,$(MODULE_SOURCES),"$(abspath $(source))") && \
-	    $(CXX) $(CXXFLAGS) -c $(foreach source,$(IMPLEMENTATIONS),"$(abspath $(source))") "$(abspath $(SRC)/main.cc)" && \
+	    $(CXX) $(CXXFLAGS) -c $(foreach source,$(IMPLEMENTATIONS),"$(abspath $(source))") "$(abspath $(MAIN))" && \
 	    $(CXX) $(CXXFLAGS) $(OBJECTS) -o "$(abspath $(TARGET))"
+
+check: tests/main.cc
+	$(MAKE) -f makefile.game-test MAIN=tests/main.cc TARGET=watopoly-checks all
+	./watopoly-checks
 
 clean:
 	$(RM) -- "$(TARGET)"
 	$(RM) -r -- .build/game-test
+
