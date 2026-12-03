@@ -2,7 +2,7 @@
 module GraphicsDisplay;
 
 import <string>;
-import <array>;
+import <vector>;
 
 import Board;
 import Player;
@@ -240,27 +240,8 @@ void GraphicsDisplay::drawCurrentTurn() {
 }
 
 void GraphicsDisplay::drawMonopolyLegend() {
-    const array<string, 8> groupNames{
-        "Arts1",
-        "Arts2",
-        "Eng",
-        "Health",
-        "Env",
-        "Sci1",
-        "Sci2",
-        "Math"
-    };
-
-    const array<string, 8> displayNames{
-        "Arts 1",
-        "Arts 2",
-        "Engineering",
-        "Health",
-        "Environment",
-        "Science 1",
-        "Science 2",
-        "Mathematics"
-    };
+    const vector<string> groupNames{"Arts1", "Arts2", "Eng", "Health", "Env", "Sci1", "Sci2", "Math"};
+    const vector<string> displayNames{"Arts 1", "Arts 2", "Engineering", "Health", "Environment", "Science 1", "Science 2", "Mathematics"};
 
     constexpr int COLUMNS = 4;
     constexpr int COLUMN_WIDTH = PANEL_WIDTH / COLUMNS;
@@ -269,7 +250,7 @@ void GraphicsDisplay::drawMonopolyLegend() {
 
     window.drawString(PANEL_X, LEGEND_Y, "MONOPOLY GROUPS", Xwindow::ForestGreen, 16);
 
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < static_cast<int>(groupNames.size()); ++i) {
         int row = i / COLUMNS;
         int col = i % COLUMNS;
 
@@ -277,12 +258,8 @@ void GraphicsDisplay::drawMonopolyLegend() {
         int y = LEGEND_Y + 15 + row * ROW_HEIGHT;
 
         int colour = getMonopolyColour(groupNames[i]);
-        // Border around colour indicator
         window.fillRectangle(x, y, COLOUR_SIZE, COLOUR_SIZE, Xwindow::Black);
-        // Colour indicator
         window.fillRectangle(x + 1, y + 1, COLOUR_SIZE - 2, COLOUR_SIZE - 2, colour);
-
-        // Monopoly group name
         window.drawString(x + COLOUR_SIZE + 7, y + 14, displayNames[i]);
     }
 }
