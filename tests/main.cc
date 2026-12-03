@@ -5,6 +5,7 @@ import Board;
 import CommandInterpreter;
 import Economy;
 import Game;
+import Observer;
 import Ownable;
 import Player;
 import Square;
@@ -70,11 +71,31 @@ void testMovement() {
     check(goose.getPosition() == 0 && goose.getCash() == 1700,
           "Landing on OSAP pays exactly once");
 
+//     game.movePlayer(goose, 2);
+//     check(goose.getPosition() == 2 && goose.getCash() == 1700,
+//           "Moving from OSAP does not award another $200");
+
     goose.setPosition(39);
     game.movePlayer(goose, 2);
     check(goose.getPosition() == 1 && goose.getCash() == 1900,
           "Passing OSAP pays exactly once");
 }
+
+class MessageLog : public Observer {
+    const Game &game;
+
+public:
+    string text;
+
+    explicit MessageLog(const Game &game) : game{game} {}
+
+    void notify() override {
+        for (const auto &message : game.getMessages()) {
+            text += message;
+            text += '\n';
+        }
+    }
+};
 
 void testCommandsAndTrade() {
     Game game{2};
@@ -92,11 +113,14 @@ void testCommandsAndTrade() {
         "assets\n"
         "all\n"
     };
-    ostringstream output;
-    CommandInterpreter commands{game, input, output, true};
-    commands.run();
 
-    const string log = output.str();
+    MessageLog messages{game};
+    game.attach(&messages);
+    CommandInterpreter commands{game, input, true};
+    commands.run();
+    game.detach(&messages);
+
+    const string &log = messages.text;
     check(log.find("Enter two nonnegative integers.") != string::npos,
           "Malformed dice are rejected");
     check(log.find("Please enter buy or decline.") != string::npos,
@@ -117,9 +141,17 @@ void testAuction() {
     Game game{2};
     addPlayers(game);
     istringstream input{"roll 1 2\ndecline\n5000\n65\nwithdraw\nnext\n"};
-    ostringstream output;
-    CommandInterpreter commands{game, input, output, true};
+
+    MessageLog messages{game};
+    game.attach(&messages);
+    CommandInterpreter commands{game, input, true};
     commands.run();
+    game.detach(&messages);
+
+    check(messages.text.find("Please bid an amount of money that you have ($1500).") != string::npos,
+          "Unaffordable bids are reported");
+    check(messages.text.find("Goose wins ") != string::npos,
+          "Auction winner is displayed");
 
     Ownable *ml = game.findProperty("ML");
     check(ml != nullptr && ml->getOwner() == &game.getPlayer(0),
@@ -370,8 +402,7 @@ void testAuctionWithoutWinner() {
     Game game{2};
     addPlayers(game);
     istringstream input{"roll 1 2\ndecline\nwithdraw\nwithdraw\nnext\n"};
-    ostringstream output;
-    CommandInterpreter commands{game, input, output, true};
+    CommandInterpreter commands{game, input, true};
     commands.run();
 
     Ownable *ml = game.findProperty("ML");

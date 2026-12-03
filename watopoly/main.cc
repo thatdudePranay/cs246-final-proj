@@ -3,6 +3,7 @@ import <string>;
 import <memory>;
 import <exception>;
 
+import CommandInterpreter;
 import Game;
 import Display;
 import GraphicsDisplay;

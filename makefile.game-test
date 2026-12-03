@@ -41,9 +41,13 @@ MODULES = observer.cc \
           command_interpreter.cc
 
 MODULE_SOURCES = $(addprefix $(SRC)/,$(MODULES))
-IMPLEMENTATIONS = $(filter-out $(SRC)/save_manager-impl.cc, $(wildcard $(SRC)/*-impl.cc))
-OBJECTS = $(MODULES:.cc=.o) $(notdir $(IMPLEMENTATIONS:.cc=.o)) main.o
+IMPLEMENTATIONS = $(filter-out \
+    $(SRC)/save_manager-impl.cc \
+    $(SRC)/window-impl.cc \
+    $(SRC)/graphics-display-impl.cc, \
+    $(wildcard $(SRC)/*-impl.cc))
 
+OBJECTS = $(MODULES:.cc=.o) $(notdir $(IMPLEMENTATIONS:.cc=.o)) main.o
 .PHONY: all check clean
 
 all:

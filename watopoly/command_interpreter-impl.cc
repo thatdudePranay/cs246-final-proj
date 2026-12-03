@@ -12,8 +12,16 @@ import Player;
 
 using namespace std;
 
-CommandInterpreter::CommandInterpreter(Game &game, istream&in, ostream &out, bool testing) : 
-                                        game{game}, in{in}, out{out}, testing{testing} {}
+CommandInterpreter::CommandInterpreter(Game &game, istream&in, bool testing): game{game}, in{in}, testing{testing} {}
+
+bool CommandInterpreter::readReply(string &line) {
+    game.refreshDisplays();
+    if (!getline(in, line)) {
+        return false;
+    }
+    game.clearMessages();
+    return true;
+}
 
 void CommandInterpreter::run() {
     string line;
@@ -21,7 +29,7 @@ void CommandInterpreter::run() {
     while(game.isOver() == false) {
         // Run a pending auction before asking for another command.
         if (Auction *auction = game.getActiveAuction()) {
-            auction->bidding(in, out);
+            auction->bidding(in, game);
 
             // The auction may have stopped because the input stream ended
             if (!in) break;
@@ -32,25 +40,24 @@ void CommandInterpreter::run() {
         // Game supplies the name and price for the prompt
         // Check if we want to prompt for a purchase offer
         if (auto offer = game.getPurchaseOffer()) {
-            out << "Buy " << offer->getName() << " for $"
-                << offer->getPurchaseCost() << "? Enter buy or decline: ";
+            game.addMessage("Buy " + offer->getName() + " for $" + to_string(offer->getPurchaseCost()) + "? Enter buy or decline.");
 
-            if (!getline(in, line)) break;
+            if (!readReply(line)) break;
 
             // Read exactly one word, allowing spaces around it.
             istringstream answer{line};
             string choice, extra;
 
             if (!(answer >> choice) || (answer >> extra)) {
-                out << "Please enter buy or decline.\n";
+                game.addMessage("Please enter buy or decline.");
             } else if (choice == "buy") {
                 if (!game.buyOfferedProperty()) {
-                    out << "Purchase failed. Enter decline to start an auction.\n";
+                    game.addMessage("Purchase failed. Enter decline to start an auction.");
                 }
             } else if (choice == "decline") {
                 game.declineOfferedProperty();
             } else {
-                out << "Please enter buy or decline.\n";
+                game.addMessage("Please enter buy or decline.");
             }
 
             // Recheck Game on the next iteration
@@ -60,9 +67,8 @@ void CommandInterpreter::run() {
 
         const Economy::TuitionOffer &tuition = game.getTuitionOffer();
         if (tuition.percentage >= 0) {
-            out << "Pay $" << tuition.flat << " or 10% of net worth ($"
-                << tuition.percentage << ")? Enter flat or percent: ";
-            if (!getline(in, line)) break;
+            game.addMessage("Pay $" + to_string(tuition.flat) + " or 10% of net worth ($" + to_string(tuition.percentage) + ")? Enter flat or percent.");
+            if (!readReply(line)) break;
 
             istringstream answer{line};
             string choice, extra;
@@ -70,27 +76,27 @@ void CommandInterpreter::run() {
                 (choice == "flat" || choice == "percent")) {
                 game.payTuition(choice == "percent");
             } else {
-                out << "Please enter flat or percent.\n";
+                game.addMessage("Please enter flat or percent.");
             }
             continue;
         }
 
         // If they're on third turn in tims, they gottttta leave
         if (game.hasPendingTimsMove()) {
-            out << "Enter pay or cup to leave Tims: ";
-            if (!getline(in, line)) break;
+            game.addMessage("Enter pay or cup to leave Tims.");
+            if (!readReply(line)) break;
 
             if (line != "pay" && line != "cup") {
-                out << "Please enter pay or cup.\n";
+                game.addMessage("Please enter pay or cup.");
             } else if (!game.leaveTims(line == "cup")) {
-                out << "You can't leave Tims with that choice.\n";
+                game.addMessage("You can't leave Tims with that choice.");
             }
             continue;
         }
 
         if (const Player *recipient = game.getTradeRecipient()) {
-            out << recipient->getName() << ", accept or reject the trade: ";
-            if (!getline(in, line)) break;
+            game.addMessage(recipient->getName() + ", accept or reject the trade.");
+            if (!readReply(line)) break;
 
             istringstream answer{line};
             string choice, extra;
@@ -98,41 +104,39 @@ void CommandInterpreter::run() {
                 (choice == "accept" || choice == "reject")) {
                 game.answerTrade(choice == "accept");
             } else {
-                out << "Please enter accept or reject.\n";
+                game.addMessage("Please enter accept or reject.");
             }
             continue;
         }
 
         if (const Ownable *property = game.getMortgageTransfer()) {
-            out << property->getOwner()->getName() << ", " << property->getName()
-                << " is mortgaged. Enter unmortgage or keep: ";
-            if (!getline(in, line)) break;
+            game.addMessage(property->getOwner()->getName() + ", " + property->getName() + " is mortgaged. Enter unmortgage or keep.");
+            if (!readReply(line)) break;
 
             istringstream answer{line};
             string choice, extra;
             if (!(answer >> choice) || (answer >> extra) ||
                 (choice != "unmortgage" && choice != "keep")) {
-                out << "Please enter unmortgage or keep.\n";
+                game.addMessage("Please enter unmortgage or keep.");
             } else if (!game.answerMortgageTransfer(choice == "unmortgage")) {
-                out << "You can't afford to unmortgage it. You can enter keep.\n";
+                game.addMessage("You can't afford to unmortgage it. You can enter keep.");
             }
             continue;
         }
 
         if (const Player *debtor = game.getPaymentDebtor()) {
-            out << debtor->getName() << " owes $" << game.getAmountOwed()
-                << ". Mortgage, sell improvements, trade, or declare bankruptcy.\n"
-                << debtor->getName() << ">> ";
+            game.addMessage(debtor->getName() + " owes $" + to_string(game.getAmountOwed()) + ". Mortgage, sell improvements, trade, or declare bankruptcy.");
         } else {
-            out << game.currentPlayerName() << ">> ";
+            game.addMessage(game.currentPlayerName() + ", enter a command.");
         }
-        if (!getline(in, line)) break;
+        if (!readReply(line)) break;
         interpret(line);
     }
 
     // Input can also end mid-game, so check before announcing a winner
     if (game.isOver() == true) {
-        out << "With all the other players declaring bankruptcy, " << game.winnerName() << " has won Watopoly!" << endl; 
+        game.addMessage("With all the other players declaring bankruptcy, " + game.winnerName() + " has won Watopoly!");
+        game.refreshDisplays();
     }
 }
 
@@ -155,7 +159,7 @@ void CommandInterpreter::interpret(const string &line) {
 
         // Custom dice require testing mode, and also 2 args exactly
         if (!testing || !(iss >> second) || (iss >> third)) {
-            out << "Enter roll (or roll <die1> <die2> in testing mode).\n";
+            game.addMessage("Enter roll (or roll <die1> <die2> in testing mode).");
             return;
         }
 
@@ -168,7 +172,7 @@ void CommandInterpreter::interpret(const string &line) {
         if (!(firstDie >> die1) || !firstDie.eof() || 
             !(secondDie >> die2) || !secondDie.eof() || 
             die1 < 0 || die2 < 0) {
-            out << "Enter two nonnegative integers.\n";
+            game.addMessage("Enter two nonnegative integers.");
             return;
         }
 
@@ -178,7 +182,7 @@ void CommandInterpreter::interpret(const string &line) {
         game.nextTurn();
     } else if (cmd == "pay" || cmd == "cup") {
         if (!game.leaveTims(cmd == "cup")) {
-            out << "You can't leave Tims with that choice.\n";
+            game.addMessage("You can't leave Tims with that choice.");
         }
     } else if (cmd == "trade") {
         handleTrade(iss);
@@ -189,7 +193,7 @@ void CommandInterpreter::interpret(const string &line) {
             // improve must check property's ownership, owner has funds to buy if buy, and which improvements have been made
 
         } else {
-            out << "Improve command should be called as follows: improve <property> buy/sell" << endl;
+            game.addMessage("Improve commands are: improve <property> buy/sell");
         }
     } else if (cmd == "mortgage") {
         string property;
@@ -198,7 +202,7 @@ void CommandInterpreter::interpret(const string &line) {
             // mortgage must check property's ownership and mortgage status
             // must update property ownership and rent charges/monopolies
         } else {
-            out << "Mortgage command should be called as follows: mortgage <property>" << endl;
+            game.addMessage("Mortgage command is: mortgage <property>");
         }
     } else if (cmd == "unmortgage") {
         string property;
@@ -207,7 +211,7 @@ void CommandInterpreter::interpret(const string &line) {
             // unmortgage must check property's ownership and mortgage status
             // must update property ownership and rent charges/monopolies
         } else {
-            out << "Unmortgage command should be called as follows: unmortgage <property>" << endl;
+            game.addMessage("Unmortgage command is: unmortgage <property>");
         }
     } else if (cmd == "bankrupt") {
         game.bankrupt();
@@ -225,14 +229,14 @@ void CommandInterpreter::interpret(const string &line) {
             game.save(filename);
             
         } else {
-            out << "Save command should be called as follows: save <filename>" << endl;
+            game.addMessage("Save command is: save <filename>");
         }
-
-    } else {
-        out << "Unknown command: " << cmd << endl;
-        out << "Available commands:" << endl;
-        out << "roll, next, pay, cup, trade <name> <give> <receive>, improve <property> buy/sell, "
-            << "mortgage <property>, unmortgage <property>, bankrupt, assets, all, save <filename>" << endl;
+    } else if (cmd == "cmd-help") {
+        game.addMessage("roll, next, pay, cup, trade <name> <give> <receive>, improve <property> buy/sell");
+        game.addMessage("mortgage <property>, unmortgage <property>, bankrupt, assets, all, save <filename>");
+    }
+    else {
+        game.addMessage("Unknown command: " + cmd + ". Enter cmd-help for valid commands.");
     }
 }
 
@@ -240,7 +244,7 @@ void CommandInterpreter::interpret(const string &line) {
 void CommandInterpreter::handleTrade(istringstream &args) {
     string name, give, receive, extra;
     if (!(args >> name >> give >> receive) || (args >> extra)) {
-        out << "Trade command should be called as follows: trade <name> <give> <receive>\n";
+        game.addMessage("Trade command is: trade <name> <give> <receive>");
         return;
     }
 
@@ -248,7 +252,7 @@ void CommandInterpreter::handleTrade(istringstream &args) {
     Ownable *given = game.findProperty(give);
     Ownable *wanted = game.findProperty(receive);
     if (given == nullptr && wanted == nullptr) {
-        out << "A trade needs at least one property.\n";
+        game.addMessage("A trade needs at least one property.");
         return;
     }
 
@@ -257,7 +261,7 @@ void CommandInterpreter::handleTrade(istringstream &args) {
     if (given == nullptr || wanted == nullptr) {
         istringstream amount{given == nullptr ? give : receive};
         if (!(amount >> cash) || !amount.eof() || cash < 0) {
-            out << "Enter a property name or a nonnegative cash amount.\n";
+            game.addMessage("Enter a property name or a nonnegative cash amount.");
             return;
         }
     }
@@ -271,7 +275,7 @@ void CommandInterpreter::handleTrade(istringstream &args) {
         }
     }
     if (recipient == nullptr) {
-        out << "No player named " << name << ".\n";
+        game.addMessage("No player named " + name + ".");
         return;
     }
 
@@ -282,9 +286,9 @@ void CommandInterpreter::handleTrade(istringstream &args) {
 
 void CommandInterpreter::printAssets(const Player &player) {
     // go thru and print thru the assets
-    out << player.getName() << " has $" << player.getCash() << ".\n";
+    game.addMessage(player.getName() + " has $" + to_string(player.getCash()) + ".");
 
     for (const Ownable *property : game.getBoard().getOwnedProperties(player)) {
-        out << "  " << property->getName() << '\n';
+        game.addMessage("  " + property->getName());
     }
 }

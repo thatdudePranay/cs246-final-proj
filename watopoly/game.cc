@@ -61,7 +61,8 @@ export class Game : public Subject, public GameContext {
         const Board &getBoard() const;
         void addMessage(const string &message) override;
         const vector<string> &getMessages() const;
-        void clearMessages();
+        void clearMessages() override;
+        void refreshDisplays() override;
 
         // A bunch of core gameplay stuff
         void roll();

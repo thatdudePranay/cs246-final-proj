@@ -19,5 +19,7 @@ export class GameContext {
     virtual int randomInt(int low, int high) = 0;
     virtual bool tryAwardCup(Player &player) = 0;
     virtual void addMessage(const std::string &message) = 0;
+    virtual void refreshDisplays() = 0;
+    virtual void clearMessages() = 0;
     virtual ~GameContext() = default;
 };

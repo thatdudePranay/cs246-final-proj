@@ -1,5 +1,6 @@
 export module Auction;
 
+import GameContext;
 import Player;
 import Ownable;
 import <string>;
@@ -34,7 +35,7 @@ export class Auction {
     bool placeBid(Player &player, int amount);
     bool withdraw(Player &player);
 
-    void bidding(istream &in, ostream &out);
+    void bidding(istream &in, GameContext &game);
 
 };
 

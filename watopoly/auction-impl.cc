@@ -1,5 +1,6 @@
 module Auction;
 
+import GameContext;
 import Economy;
 import Ownable;
 import Player;
@@ -104,39 +105,44 @@ bool Auction::withdraw(Player &player) {
     }
     return true;
 }
-void Auction::bidding(istream &in, ostream &out) {
+void Auction::bidding(istream &in, GameContext &game) {
 
-    out << property.getName() << " has been put up for auction." << endl;
+    game.addMessage(property.getName() + " has been put up for auction.");
 
     while (!isOver()) {
         Player &bidder = *getBidder();
 
-        out << "Current highest bid: $" << highestBid;
+        string bidMessage = "Current highest bid: $" + to_string(highestBid);
         if (highestBidder != nullptr) {
-            out << " by " << highestBidder->getName();
+            bidMessage += " by " + highestBidder->getName();
         }
-        out << "." << endl << bidder.getName() << ", enter a higher bid or withdraw: ";
+        game.addMessage(bidMessage + ".");
+        game.addMessage(bidder.getName() + ", enter a higher bid or withdraw.");
+        game.refreshDisplays();
 
         string line;
 
         // If input ends mid-auction, stop before charging anyone
         if (!getline(in, line)) {
-            out << endl << "No more input, so " << property.getName() << " will stay with the bank." << endl;
+            game.addMessage("No more input, so " + property.getName() + " will stay with the bank.");
+            game.refreshDisplays();
             return;
         }
+        game.clearMessages();
+
         istringstream iss{line};
         string word;
         string extra;
 
         // Accept exactly one input, which is a bid amount or "withdraw"
         if (!(iss >> word) || (iss >> extra)) {
-            out << "Enter a number to bid or withdraw." << endl;
+            game.addMessage("Enter a number to bid or withdraw.");
             continue;
         }
 
         if (word == "withdraw") {
             if (withdraw(bidder)) {
-                out << bidder.getName() << " has withdrawn." << endl;
+                game.addMessage(bidder.getName() + " has withdrawn.");
             }
         } else {
             istringstream num{word};
@@ -144,12 +150,12 @@ void Auction::bidding(istream &in, ostream &out) {
             char trailing;
 
             if (!(num >> amt) || (num >> trailing)) {
-                out << "Enter a number to bid or withdraw." << endl;
+                game.addMessage("Enter a number to bid or withdraw.");
             } else if (!placeBid(bidder, amt)) {
                 if (amt <= highestBid) {
-                    out << "Please bid an amount higher than $" << highestBid << "." << endl;
+                    game.addMessage("Please bid an amount higher than $" + to_string(highestBid) + ".");
                 } else {
-                    out << "Please bid an amount of money that you have ($" << bidder.getCash() << ")." << endl;
+                    game.addMessage("Please bid an amount of money that you have ($" + to_string(bidder.getCash()) + ").");
                 }
             }
         }
@@ -159,14 +165,14 @@ void Auction::bidding(istream &in, ostream &out) {
 
     Player *winner = getWinner();
     if(!winner) { // if nobody bid
-        out << "Since everyone withdrew, " << property.getName() << " will stay with the bank." << endl;
+        game.addMessage("Since everyone withdrew, " + property.getName() + " will stay with the bank.");
         return;
     }
 
     // Use the winning bid as the sale price. Use Economy to transfer ownership only if the winner can pay
     if (!Economy::buyProperty(*winner, property, highestBid)) {
-        out << "The sale of " << property.getName() << " could not be completed." << endl;
+        game.addMessage("The sale of " + property.getName() + " could not be completed.");
         return;
     }
-    out << "With a $" << highestBid << " bid, " << winner->getName() << " wins the auction for " << property.getName() << "." << endl;
+    game.addMessage(winner->getName() + " wins " + property.getName() + " for $" + to_string(highestBid) + ".");
 }

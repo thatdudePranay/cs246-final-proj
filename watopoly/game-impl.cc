@@ -73,6 +73,9 @@ void Game::clearMessages() {
     messages.clear();
 }
 
+void Game::refreshDisplays() {
+    notifyObservers();
+}
 
 int Game::getNumPlayers() const {
     return players.size();
