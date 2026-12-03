@@ -1,4 +1,6 @@
 module Ownable;
+import Player;
+import <string>;
 
 using namespace std;
 
@@ -41,7 +43,9 @@ void Ownable::action(GameContext &game, Player &player) {
         game.offerPurchase(getPosition());
     } else if (owner != &player && !isMortgaged()) {
         // else we make em pay up
-        game.requestPayment(player, calculateFee(game), owner);
+        const int fee = calculateFee(game);
+        game.addMessage(getName() + " rent: You owe $" + std::to_string(fee) + " to " + owner->getName() + ".");
+        game.requestPayment(player, fee, owner);
     }
 }
 

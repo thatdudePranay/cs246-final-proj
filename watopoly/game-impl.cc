@@ -108,7 +108,7 @@ void Game::roll() {
 void Game::roll(int die1, int die2) { 
     // Cannot move if there is a pending action
     if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
-        cout << "Finish the current decision first.\n";
+        addMessage("Finish the current decision first.");
         return;
     }
 
@@ -141,7 +141,7 @@ void Game::roll(int die1, int die2) {
 void Game::nextTurn() {
     // Cannot move if there is a pending action
     if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
-        cout << "Finish the current decision first.\n";
+        addMessage("Finish the current decision first.");
         return;
     }
 
@@ -284,6 +284,7 @@ int Game::rollDie() {
 void Game::sendToTims(Player &player) {
     player.enterTimsLine();
     turnController.stopRolling(); // Ends their turn
+    addMessage(player.getName() + " has been sent to the DC Tims Line.");
 }
 
 bool Game::leaveTims(bool useCup) {
@@ -363,12 +364,12 @@ string Game::winnerName() const {
 
 void Game::trade(const Economy::TradeOffer &offer) {
     if (hasPendingDecision()) {
-        cout << "Finish the current decision first.\n";
+        addMessage("Finish the current decision first.");
         return;
     }
 
     if (offer.offerer != &actingPlayer() || !Economy::canTrade(offer, board)) {
-        cout << "That trade is invalid.\n";
+        addMessage("That trade is invalid.");
         return;
     }
 
@@ -396,12 +397,12 @@ void Game::answerTrade(bool accept) {
     // if accepted then try to apply it
     vector<Ownable *> transferred;
     if (!Economy::applyTrade(offer, board, transferred)) {
-        cout << "That trade is no longer allowed.\n";
+        addMessage("That trade is no longer allowed.");
         return;
     }
 
     // accepted nice
-    cout << "Trade accepted.\n";
+    addMessage("Trade accepted.");
     debts.queueMortgageTransfers(transferred);
     tryPayDebt();
     notifyObservers();
@@ -409,7 +410,7 @@ void Game::answerTrade(bool accept) {
 
 void Game::improve(const string &name, const string &action) {
     if (hasPendingDecision() || (getPaymentDebtor() != nullptr && action == "buy")) {
-        cout << "Finish the current decision or debt first.\n";
+        addMessage("Finish the current decision or debt first.");
         return;
     }
 
@@ -418,7 +419,7 @@ void Game::improve(const string &name, const string &action) {
 
     // If it aint academic building tell em to choose one fuhh
     if (building == nullptr) {
-        cout << "Choose an academic building.\n";
+        addMessage("Choose an academic building.");
         return;
     }
 
@@ -427,7 +428,7 @@ void Game::improve(const string &name, const string &action) {
 
     // only do the change in improvement if allowed, if not return
     if ((action != "buy" && action != "sell") || !Economy::changeImprovement(player, *building, action == "buy")) {
-        cout << "Can't " << action << " an improvement on " << name << ".\n";
+        addMessage("Can't " + action + " an improvement on " + name + ".");
         return;
     }
 
@@ -437,7 +438,7 @@ void Game::improve(const string &name, const string &action) {
 
 void Game::mortgage(const string &name) {
     if (hasPendingDecision()) {
-        cout << "Finish the current decision first.\n";
+        addMessage("Finish the current decision first.");
         return;
     }
 
@@ -447,7 +448,7 @@ void Game::mortgage(const string &name) {
 
     // check if property exists and if player can mortgage it, if cant tell em
     if (property == nullptr || !Economy::mortgage(player, *property)) {
-        cout << "Can't mortgage " << name << ".\n";
+        addMessage("Can't mortgage " + name + ".");
         return;
     }
 
@@ -457,7 +458,7 @@ void Game::mortgage(const string &name) {
 
 void Game::unmortgage(const string &name) {
     if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
-        cout << "Finish the current decision or debt first.\n";
+        addMessage("Finish the current decision or debt first.");
         return;
     }
 
@@ -467,7 +468,7 @@ void Game::unmortgage(const string &name) {
 
     // check if property exists and if player can unmortgage it, if cant tell em
     if (property == nullptr || !Economy::unmortgage(player, *property)) {
-        cout << "Can't unmortgage " << name << ".\n";
+        addMessage("Can't unmortgage " + name + ".");
     }
 
     // if it passed then that means it properly unmortgaged too yay
@@ -475,21 +476,21 @@ void Game::unmortgage(const string &name) {
 
 void Game::bankrupt() {
     if (hasPendingDecision()) {
-        cout << "Finish the current decision first.\n";
+        addMessage("Finish the current decision first.");
         return;
     }
 
     Player *debtor = debts.getPaymentDebtor();
     Player *creditor = debts.getPaymentCreditor();
     if (debtor == nullptr || !Economy::canDeclareBankruptcy(*debtor, getAmountOwed())) {
-        cout << "You can declare bankruptcy only when you can't pay a debt.\n";
+        addMessage("You can declare bankruptcy only when you can't pay a debt.");
         return;
     }
 
     const auto result = Economy::settleBankruptcy(*debtor, creditor, board);
     debts.clearBankruptPlayer(*debtor);
 
-    cout << debtor->getName() << " declared bankruptcy.\n";
+    addMessage(debtor->getName() + " declared bankruptcy.");
     const bool gameOver = isOver();
     if (debtor == &getPlayer(getCurrentPlayerIndex())) {
         turnController.clearPendingTimsMove();
@@ -535,14 +536,14 @@ bool Game::answerMortgageTransfer(bool unmortgageProperty) {
 
 void Game::save(const string &filename) {
     // if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
-    //     cout << "Finish the current decision or debt before saving.\n";
+    //     addMessage("Finish the current decision or debt before saving.");
     //     return;
     // }
 
     // SaveManager manager;
     // if (manager.save(*this, filename, cout)) {
-    //     cout << "Saved to " << filename << ".\n";
+    //     addMessage("Saved to " + filename + ".");
     // }
 
-    cout << "Saving is disabled in this test build.\n";
+    addMessage("Saving is disabled in this test build.");
 }
