@@ -174,3 +174,17 @@ int Game::rollDie() {
     int die = randomGenerator.randomInt(1, 6);
     return die;
 }
+
+
+bool isOver() const;
+string currentPlayerName() const;
+string winnerName() const;
+
+void trade(const string &name, const string &give, const string &receive);
+void improve(const string &property, const string &action);
+void mortgage(const string &property);
+void unmortgage(const string &property);
+void bankrupt();
+void assets();
+void all();
+void save(const string &filename);
