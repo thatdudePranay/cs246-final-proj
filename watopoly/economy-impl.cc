@@ -148,6 +148,7 @@ static bool sellImprovement(Player &owner, AcademicBuilding &building) {
 }
 
 bool Economy::changeImprovement(Player &owner, Ownable &property, bool buy) {
+    // check if its an improbvable building, then do the change
     auto *building = dynamic_cast<AcademicBuilding *>(&property);
     if (building == nullptr) {
         return false;
@@ -346,6 +347,8 @@ Economy::BankruptcyResult Economy::settleBankruptcy(Player &debtor, Player *cred
 Economy::DebtManager::DebtManager(): mortgageTransfers{}, paymentDebtor{nullptr}, paymentCreditor{nullptr}, amountOwed{0}, mortgageFeePaid{false} {}
 
 void Economy::DebtManager::requestPayment(Player &player, int amount, Player *creditor) {
+    // try to collect the payment immediately. if it fails, record it for retry
+    // only one regular debt can be pending at a time
     if (paymentDebtor == nullptr && !tryPayment(player, amount, creditor)) {
         paymentDebtor = &player;
         paymentCreditor = creditor;
@@ -353,6 +356,8 @@ void Economy::DebtManager::requestPayment(Player &player, int amount, Player *cr
     }
 }
 
+// resolve mortgage transfers first, then retry the regular debt
+// return the player who paid the regular debt, or nullptr if none was paid
 Player *Economy::DebtManager::tryPayDebt() {
     while (!mortgageTransfers.empty()) {
         const MortgageTransfer &transfer = mortgageTransfers.front();
@@ -363,10 +368,12 @@ Player *Economy::DebtManager::tryPayDebt() {
             return nullptr;
         }
         if (result == MORTGAGE_TRANSFER_OFFER_UNMORTGAGE) {
+            // the fee is paid, leave the transfer queued until the player chooses
             mortgageFeePaid = true;
             return nullptr;
         }
 
+        // paid flag beliongs to the transferat the front of the queue
         mortgageTransfers.erase(mortgageTransfers.begin());
         mortgageFeePaid = false;
     }
@@ -382,6 +389,7 @@ Player *Economy::DebtManager::tryPayDebt() {
     return debtor;
 }
 
+// Only the recipient of the first queued transfer can owe a transfer fee
 Player *Economy::DebtManager::mortgageFeeDebtor() const {
     if (mortgageTransfers.empty() || mortgageFeePaid) {
         return nullptr;
@@ -389,6 +397,7 @@ Player *Economy::DebtManager::mortgageFeeDebtor() const {
     return mortgageTransfers.front().recipient;
 }
 
+// An unpaid mortgage transfer fee takes priority over the regular debt
 Player *Economy::DebtManager::getPaymentDebtor() const {
     if (Player *recipient = mortgageFeeDebtor()) {
         return recipient;
@@ -428,6 +437,7 @@ bool Economy::DebtManager::answerMortgageTransfer(bool unmortgageProperty) {
         return false;
     }
 
+    // Finish the transfer once the recipient keeps or successfully unmortgages it
     const MortgageTransfer &transfer = mortgageTransfers.front();
     if (unmortgageProperty && !unmortgage(*transfer.recipient, *transfer.property, true)) {
         return false;
@@ -439,18 +449,22 @@ bool Economy::DebtManager::answerMortgageTransfer(bool unmortgageProperty) {
 }
 
 void Economy::DebtManager::clearBankruptPlayer(Player &player) {
+    // clear the player's debt if they went bankrupt owing money
     if (paymentDebtor == &player) {
         paymentDebtor = nullptr;
         paymentCreditor = nullptr;
         amountOwed = 0;
     } else if (paymentCreditor == &player) {
+        // keep the debt outstanding and direct the payment to the bank
         paymentCreditor = nullptr;
     }
 
+    // reset the fee flag if the first transfer is about to be removed
     if (!mortgageTransfers.empty() && mortgageTransfers.front().recipient == &player) {
         mortgageFeePaid = false;
     }
 
+    // drop transfers to the bankrupt player, erase() returns the next iterator
     vector<MortgageTransfer>::iterator transfer = mortgageTransfers.begin();
     while (transfer != mortgageTransfers.end()) {
         if (transfer->recipient == &player) {

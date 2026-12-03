@@ -291,31 +291,40 @@ void Game::sendToTims(Player &player) {
 }
 
 bool Game::leaveTims(bool useCup) {
+    // a nonnegative step count is the move saved after the third failed roll
     const int steps = turnController.getPendingTimsMove();
     Player &player = getPlayer(getCurrentPlayerIndex());
+
+    // player must be in Tims and have no outstanding debt
+    // wihtout a saved move, they can choose to leave only before rolling
     if (getPaymentDebtor() != nullptr || !player.getInTimsLine() ||
         (steps < 0 && !turnController.rollAllowed())) {
         return false;
     }
 
+    // if they use cup seeif they can
     if (useCup) {
         if (!player.useCup()) {
             return false;
         }
-    } else if (steps >= 0) {
+    } else if (steps >= 0) { // on third failed roll now
+        // The player must leave after the third failed roll, so an unpaid fee becomes debt
         requestPayment(player, TIMS_FEE, nullptr);
         if (getPaymentDebtor() != nullptr) {
+            // player leaves once they pay the debt
             return true;
         }
     } else if (!Economy::tryPayment(player, TIMS_FEE)) {
         return false;
     }
 
+    // releases the player and apply the saved move, if there is one
     completeTimsRelease(player);
     return true;
 }
 
 void Game::completeTimsRelease(Player &player) {
+    // leave tims line, clear stuff, and also move player the pending amount
     const int steps = turnController.getPendingTimsMove();
     turnController.clearPendingTimsMove();
     player.leaveTimsLine();
@@ -366,11 +375,13 @@ string Game::winnerName() const {
 }
 
 void Game::trade(const Economy::TradeOffer &offer) {
+    // Check if theres a pending decision
     if (hasPendingDecision()) {
         addMessage("Finish the current decision first.");
         return;
     }
 
+    // Check if trade is valid, if so execute
     if (offer.offerer != &actingPlayer() || !Economy::canTrade(offer, board)) {
         addMessage("That trade is invalid.");
         return;
@@ -478,11 +489,13 @@ void Game::unmortgage(const string &name) {
 }
 
 void Game::bankrupt() {
+    // cehck for pending decisions
     if (hasPendingDecision()) {
         addMessage("Finish the current decision first.");
         return;
     }
 
+    // only the player who owes the current debt can declare bankruptcy
     Player *debtor = debts.getPaymentDebtor();
     Player *creditor = debts.getPaymentCreditor();
     if (debtor == nullptr || !Economy::canDeclareBankruptcy(*debtor, getAmountOwed())) {
@@ -490,12 +503,14 @@ void Game::bankrupt() {
         return;
     }
 
+    // distribute the debtor's assets and clear their pending debts and transfers
     const auto result = Economy::settleBankruptcy(*debtor, creditor, board);
     debts.clearBankruptPlayer(*debtor);
 
     addMessage(debtor->getName() + " declared bankruptcy.");
     const bool gameOver = isOver();
     if (debtor == &getPlayer(getCurrentPlayerIndex())) {
+        // discard the current player's saved Tims move and advance if play continues
         turnController.clearPendingTimsMove();
         if (!gameOver) {
             turnController.advanceTurn();
@@ -503,15 +518,20 @@ void Game::bankrupt() {
     }
 
     if (!gameOver) {
+        // Queue mortgage transfers and properties the bank needs to auction
         debts.queueMortgageTransfers(result.mortPropTransfer);
         auctions.enqueue(result.propToAuction);
+
+        // wait until any auctions finish before retrying payments
         if (!auctions.hasPending()) {
             tryPayDebt();
         }
     } else if (result.mortgageFees > 0) {
+        // with the game over, charge the creditor's transfer fees directly
         requestPayment(*creditor, result.mortgageFees, nullptr);
     }
 
+    // refresh the displays with the updated game state
     notifyObservers();
 }
 

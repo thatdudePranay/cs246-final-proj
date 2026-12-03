@@ -132,6 +132,7 @@ Ownable *Board::getOwnable(int position) {
 }
 
 Ownable *Board::findProperty(const string &name) {
+    // iterate thru all suqares, fnid which square matches the given square name
     for (const auto &square : squares) {
         if (square->getName() == name) {
             return dynamic_cast<Ownable *>(square.get());
@@ -141,9 +142,14 @@ Ownable *Board::findProperty(const string &name) {
 }
 
 vector<const Ownable *> Board::getOwnedProperties(const Player &owner) const {
+    // iterate thru all squares in board
     vector<const Ownable *> properties;
     for (const auto &square : squares) {
+
+        // cast to see if the property is ownabled
         const auto *property = dynamic_cast<const Ownable *>(square.get());
+        
+        // if the owner is this user, add to list
         if (property != nullptr && property->getOwner() == &owner) {
             properties.push_back(property);
         }
@@ -152,6 +158,7 @@ vector<const Ownable *> Board::getOwnedProperties(const Player &owner) const {
 }
 
 int Board::countResidencesOwned(const Player &owner) const {
+    // Find all owned properties, see how many res r owned
     const auto properties = getOwnedProperties(owner);
     return count_if(properties.begin(), properties.end(), [](const Ownable *property) {
         return dynamic_cast<const Residence *>(property) != nullptr;
@@ -159,7 +166,7 @@ int Board::countResidencesOwned(const Player &owner) const {
 }
 
 int Board::countGymsOwned(const Player &owner) const {
-    // Find all owned properties,  
+    // Find all owned properties, see how many gyms r owned
     const auto properties = getOwnedProperties(owner);
     return count_if(properties.begin(), properties.end(), [](const Ownable *property) {
         return dynamic_cast<const Gym *>(property) != nullptr;
