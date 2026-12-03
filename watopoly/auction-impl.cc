@@ -68,7 +68,7 @@ Player *Auction::getWinner() const {
     return nullptr; // if nobody bid
 }
 
-Money Auction::getWinningBid() const {
+int Auction::getWinningBid() const {
     return highestBid;
 }
 
@@ -76,7 +76,7 @@ bool Auction::isOver() const {
     return bidders.empty() || getWinner() != nullptr;
 }
 
-bool Auction::placeBid(Player &player, Money amount) {
+bool Auction::placeBid(Player &player, int amount) {
     // Check the turn, bid amount, and available cash before advancing
     // An invalid bid leaves the same bidder at the prompt
     if (getBidder() != &player || amount <= highestBid || amount > player.getCash()) {
@@ -140,7 +140,7 @@ void Auction::bidding(istream &in, ostream &out) {
             }
         } else {
             istringstream num{word};
-            Money amt;
+            int amt;
             char trailing;
 
             if (!(num >> amt) || (num >> trailing)) {

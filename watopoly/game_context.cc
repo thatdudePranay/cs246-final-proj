@@ -5,10 +5,10 @@ import <string>;
 
 export class GameContext {
   public:
-    virtual void movePlayer(Player &player, long long steps) = 0;
+    virtual void movePlayer(Player &player, int steps) = 0;
     virtual void sendToTims(Player &player) = 0;
-    virtual void awardMoney(Player &player, Money amount) = 0;
-    virtual void requestPayment(Player &player, Money amount, Player *creditor = nullptr) = 0;
+    virtual void awardMoney(Player &player, int amount) = 0;
+    virtual void requestPayment(Player &player, int amount, Player *creditor = nullptr) = 0;
     virtual void offerPurchase(int position) = 0; // added to make purchase offers
     virtual void offerTuitionChoice(Player &player) = 0;
 

@@ -4,6 +4,8 @@ import <iostream>;
 import <sstream>;
 import <string>;
 import Auction;
+import Board;
+import Economy;
 import Game;
 import Ownable;
 import Player;
@@ -56,9 +58,10 @@ void CommandInterpreter::run() {
             continue;
         }
 
-        if (const int tuition = game.getTuitionOffer(); tuition >= 0) {
-            out << "Pay $" << FLAT_TUITION << " or 10% of net worth ($"
-                << tuition << ")? Enter flat or percent: ";
+        const Economy::TuitionOffer &tuition = game.getTuitionOffer();
+        if (tuition.percentage >= 0) {
+            out << "Pay $" << tuition.flat << " or 10% of net worth ($"
+                << tuition.percentage << ")? Enter flat or percent: ";
             if (!getline(in, line)) break;
 
             istringstream answer{line};
@@ -178,12 +181,7 @@ void CommandInterpreter::interpret(const string &line) {
             out << "You can't leave Tims with that choice.\n";
         }
     } else if (cmd == "trade") {
-        string name, give, receive, extra;
-        if ((iss >> name >> give >> receive) && !(iss >> extra)) {
-            game.trade(name, give, receive);
-        } else {
-            out << "Trade command should be called as follows: trade <name> <give> <receive>" << endl;
-        }
+        handleTrade(iss);
     } else if (cmd == "improve") {
         string property, action;
         if (iss >> property >> action && (action == "buy" || action == "sell")) {
@@ -216,11 +214,11 @@ void CommandInterpreter::interpret(const string &line) {
         // must check if the player has less money than they must give
 
     } else if (cmd == "assets") {
-        game.assets();
-
+        printAssets(game.actingPlayer());
     } else if (cmd == "all") {
-        game.all();
-
+        for (const auto &player : game.getPlayers()) {
+            printAssets(*player);
+        }
     } else if (cmd == "save") {
         string filename;
         if (iss >> filename) {
@@ -235,5 +233,58 @@ void CommandInterpreter::interpret(const string &line) {
         out << "Available commands:" << endl;
         out << "roll, next, pay, cup, trade <name> <give> <receive>, improve <property> buy/sell, "
             << "mortgage <property>, unmortgage <property>, bankrupt, assets, all, save <filename>" << endl;
+    }
+}
+
+// just a massive thing to handle trade specifically
+void CommandInterpreter::handleTrade(istringstream &args) {
+    string name, give, receive, extra;
+    if (!(args >> name >> give >> receive) || (args >> extra)) {
+        out << "Trade command should be called as follows: trade <name> <give> <receive>\n";
+        return;
+    }
+
+    // find the properties and see if its valid trade given # of prropersties
+    Ownable *given = game.findProperty(give);
+    Ownable *wanted = game.findProperty(receive);
+    if (given == nullptr && wanted == nullptr) {
+        out << "A trade needs at least one property.\n";
+        return;
+    }
+
+    // see how much cash is being offered
+    int cash = 0;
+    if (given == nullptr || wanted == nullptr) {
+        istringstream amount{given == nullptr ? give : receive};
+        if (!(amount >> cash) || !amount.eof() || cash < 0) {
+            out << "Enter a property name or a nonnegative cash amount.\n";
+            return;
+        }
+    }
+
+    // loop thru the players and find the recipient
+    Player *recipient = nullptr;
+    for (const auto &player : game.getPlayers()) {
+        if (player->getName() == name) {
+            recipient = player.get();
+            break;
+        }
+    }
+    if (recipient == nullptr) {
+        out << "No player named " << name << ".\n";
+        return;
+    }
+
+    // create a trade offer, if any error then tell
+    const Economy::TradeOffer offer{&game.actingPlayer(), recipient, given, wanted, cash};
+    game.trade(offer);
+}
+
+void CommandInterpreter::printAssets(const Player &player) {
+    // go thru and print thru the assets
+    out << player.getName() << " has $" << player.getCash() << ".\n";
+
+    for (const Ownable *property : game.getBoard().getOwnedProperties(player)) {
+        out << "  " << property->getName() << '\n';
     }
 }

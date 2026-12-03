@@ -166,14 +166,14 @@ int Board::countGymsOwned(const Player &owner) const {
     });
 }
 
-Board::Movement Board::calculateMovement(int position, long long steps) const {
+Board::Movement Board::calculateMovement(int position, int steps) const {
     const int size = getSize();
     if (size == 0) {
         return {-1, 0};
     }
 
     const int destination = static_cast<int>((position + steps % size + size) % size);
-    long long passes = 0;
+    int passes = 0;
     if (steps > 0) {
         // Landing on OSAP is paid by the square itself.
         passes = (steps - 1) / size + (position + (steps - 1) % size) / size;

@@ -11,7 +11,7 @@ Player::Player(const string& name, char piece): name{name}, piece{piece},
     inTimsLine{false}, turnsInTimsLine{0}, bankrupt{false} {}
 
 // constructor for when we load a game up woot woot
-Player::Player(const string& name, char piece, Money cash, int position,
+Player::Player(const string& name, char piece, int cash, int position,
     int timsCups, bool inTimsLine, int turnsInTimsLine): name{name}, piece{piece},
     cash{cash}, position{position}, timsCups{timsCups},
     inTimsLine{inTimsLine}, turnsInTimsLine{turnsInTimsLine}, bankrupt{false} {
@@ -24,7 +24,7 @@ Player::~Player() {
 
 const string &Player::getName() const {return name;}
 char Player::getPiece() const {return piece;}
-Money Player::getCash() const {return cash;}
+int Player::getCash() const {return cash;}
 int Player::getPosition() const {return position;}
 int Player::getTimsCups() const {return timsCups;}
 bool Player::getInTimsLine() const {return inTimsLine;}
@@ -33,8 +33,8 @@ bool Player::getBankrupt() const {return bankrupt;}
 int Player::getTotalTimsCups() {return totalTimsCups;}
 
 void Player::setPosition(int newPosition) {position = newPosition;}
-void Player::receiveMoney(Money amount) {cash += amount;}
-bool Player::payMoney(Money amount) {
+void Player::receiveMoney(int amount) {cash += amount;}
+bool Player::payMoney(int amount) {
     if (amount < 0 || amount > cash) return false;
     cash -= amount;
     return true;

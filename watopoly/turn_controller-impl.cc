@@ -1,7 +1,5 @@
 module TurnController;
 
-import Player;
-
 TurnController::TurnController(): currentPlayerIndex{0}, consecutiveDoubles{0}, canRoll{true} {}
 
 int TurnController::getCurrentPlayerIndex() const {
@@ -12,59 +10,32 @@ bool TurnController::rollAllowed() const {
     return canRoll;
 }
 
-bool TurnController::canEndTurn() const {
-    return !canRoll && !hasPendingTimsMove();
+void TurnController::stopRolling() {
+    canRoll = false;
 }
 
-bool TurnController::canLeaveTims(const Player &player) const {
-    return player.getInTimsLine() && (canRoll || hasPendingTimsMove());
-}
-
-bool TurnController::hasPendingTimsMove() const {
-    return pendingTimsMove >= 0;
+int TurnController::getPendingTimsMove() const {
+    return pendingTimsMove;
 }
 
 void TurnController::clearPendingTimsMove() {
     pendingTimsMove = -1;
 }
 
-void TurnController::sendToTims(Player &player) {
-    player.enterTimsLine();
-    canRoll = false;
-}
-
-long long TurnController::releaseFromTims(Player &player) {
-    const long long steps = pendingTimsMove;
-    clearPendingTimsMove();
-    player.leaveTimsLine();
-    return steps;
-}
-
-TurnController::RollOutcome TurnController::processRoll(Player &player, int die1, int die2) {
-    const long long steps = static_cast<long long>(die1) + die2;
-    if (player.getInTimsLine()) {
-        canRoll = false;
-        if (die1 == die2) {
-            releaseFromTims(player);
-            return {RollAction::move, steps};
-        }
-
-        player.recordFailedTimsRoll();
-        if (player.getTurnsInTimsLine() == 3) {
-            pendingTimsMove = steps;
-        }
-        return {RollAction::stay, 0};
-    }
-
+int TurnController::processRoll(int die1, int die2) {
     if (die1 == die2) {
-        if (++consecutiveDoubles == 3) {
+        consecutiveDoubles++;
+
+        if (consecutiveDoubles == 3) {
             canRoll = false;
-            return {RollAction::sendToTims, 0};
+            return ROLL_GO_TO_TIMS;
         }
-    } else {
-        canRoll = false;
+
+        return ROLL_MOVE_AGAIN;
     }
-    return {RollAction::move, steps};
+
+    canRoll = false;
+    return ROLL_MOVE_END;
 }
 
 void TurnController::addPlayer(Player &player) {
@@ -81,3 +52,23 @@ void TurnController::advanceTurn() {
     canRoll = true;
 }
 
+int TurnController::resolveTimsRoll(Player &player, int die1, int die2) {
+    canRoll = false;
+
+    if (die1 == die2) {
+        // Rolled a double, they can leave
+        player.leaveTimsLine();
+        return TIMS_LEAVE_AND_MOVE;
+    } else {
+        // Did not roll a double, count that as failed
+        player.recordFailedTimsRoll();
+    }
+
+    if (player.getTurnsInTimsLine() == 3) {
+        pendingTimsMove = die1 + die2;
+        // Third failed roll, must pay or do cup
+        return TIMS_MUST_PAY_OR_USE_CUP;
+    }
+
+    return TIMS_STAY; // Stay in line
+}

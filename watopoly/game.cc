@@ -20,8 +20,6 @@ import AcademicBuilding;
 
 using namespace std;
 
-export const int FLAT_TUITION = 300;
-
 export class Game : public Subject, public GameContext {
     Board board;
     vector<unique_ptr<Player>> players;
@@ -29,12 +27,9 @@ export class Game : public Subject, public GameContext {
     RandomGenerator randomGenerator;
     Ownable *offeredProperty = nullptr; // property being offered at a time
     Economy::TradeOffer pendingTrade{};
-    int pendingTuition = -1;
-    Player *paymentDebtor = nullptr;
-    Player *paymentCreditor = nullptr;
-    int amountOwed = 0;
-    vector<pair<Ownable *, Player *>> mortgageTransfers;
-    bool mortgageFeePaid = false;
+    Economy::TuitionOffer pendingTuition{0, -1};
+    Economy::DebtManager debts;    
+    AuctionQueue auctions;
 
     // Messages
     vector<string> messages;
@@ -44,8 +39,6 @@ export class Game : public Subject, public GameContext {
         Ownable *findProperty(const string &name); 
         bool hasPendingDecision() const;
         Player &actingPlayer();
-        Player *mortgageFeeDebtor() const;
-        void queueMortgageTransfers(const vector<Ownable *> &properties);
         void tryPayDebt();
         void completeTimsRelease(Player &player);
 
@@ -75,8 +68,8 @@ export class Game : public Subject, public GameContext {
         void roll(int die1, int die2);
         void nextTurn();
         bool tryAwardCup(Player &player) override;
-        void movePlayer(Player &player, int steps);
-        void awardMoney(Player &player, int amount);
+        void movePlayer(Player &player, int steps) override;
+        void awardMoney(Player &player, int amount) override;
         void requestPayment(Player &player, int amount, Player *creditor) override;
         int randomInt(int low, int high) override;
         int countResidencesOwned(const Player &player) const override;
@@ -96,7 +89,7 @@ export class Game : public Subject, public GameContext {
         void declineOfferedProperty();
 
         void offerTuitionChoice(Player &player) override;
-        int getTuitionOffer() const { return pendingTuition; }
+        const Economy::TuitionOffer &getTuitionOffer() const;
         void payTuition(bool payPercentage);
 
         // Auction stuff, getter and setter
@@ -112,7 +105,7 @@ export class Game : public Subject, public GameContext {
 
         // These are basically all wrapper functions that game use, has some other barebone checks stuff
         // but will then use like economy's stuff fr fr fr
-        void trade(const string &name, const string &give, const string &receive);
+        void trade(const Economy::TradeOffer &offer);        
         const Player *getTradeRecipient() const;
         void answerTrade(bool accept);
         void improve(const string &property, const string &action);
@@ -123,11 +116,6 @@ export class Game : public Subject, public GameContext {
         int getAmountOwed() const;
         const Ownable *getMortgageTransfer() const;
         bool answerMortgageTransfer(bool unmortgageProperty);
-
-        // Shows the property and updated cash balance of players (or all players)
-        void printAssets(const Player &player) const; // maybe move this to display or smthn icl
-        void assets();
-        void all();
 
         // wrapper to savemanager stuff
         void save(const string &filename);

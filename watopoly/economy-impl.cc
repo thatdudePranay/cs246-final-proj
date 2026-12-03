@@ -21,9 +21,9 @@ if (!building.getMonopoly()->isOwnedBy(player)) {
     return;
 }*/
 
-bool Economy::tryPayment(Player &payer, Money amount, Player *creditor) {
+bool Economy::tryPayment(Player &payer, int amount, Player *creditor) {
     if (amount < 0 || (creditor != nullptr &&
-                      amount > numeric_limits<Money>::max() - creditor->getCash())) {
+                      amount > numeric_limits<int>::max() - creditor->getCash())) {
         return false;
     }
     // If you cannot pay, return false, caller will begin bankruptcy procedure
@@ -40,7 +40,7 @@ bool Economy::tryPayment(Player &payer, Money amount, Player *creditor) {
     }
 }
 
-bool Economy::buyProperty(Player &buyer, Ownable &property, Money price) {
+bool Economy::buyProperty(Player &buyer, Ownable &property, int price) {
     // Already owned
     if (property.getOwner() != nullptr) { return false; }
 
@@ -95,17 +95,16 @@ bool Economy::unmortgage(Player &owner, Ownable &property, bool immediatelyAfter
     return true;
 }
 
-Economy::MortgageTransferResult Economy::processMortgageTransfer(
-    Player &recipient, Ownable &property, bool feePaid) {
+int Economy::processMortgageTransfer(Player &recipient, Ownable &property, bool feePaid) {
     if (!feePaid && !tryPayment(recipient, mortgageFee(property))) {
-        return MortgageTransferResult::needsPayment;
+        return MORTGAGE_TRANSFER_NEEDS_PAYMENT;
     }
 
-    // The fee is due even if the property has since changed hands.
     if (property.getOwner() == &recipient && property.isMortgaged()) {
-        return MortgageTransferResult::offerUnmortgage;
+        return MORTGAGE_TRANSFER_OFFER_UNMORTGAGE;
     }
-    return MortgageTransferResult::complete;
+
+    return MORTGAGE_TRANSFER_COMPLETE;
 }
 
 static bool buyImprovement(Player &owner, AcademicBuilding &building) {
@@ -186,14 +185,14 @@ bool Economy::canTradeBuilding(const Ownable &property, const Board &board) {
     return true;
 }
 
-bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, Money price, const Board &board) {
+bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
     if (&seller == &buyer || seller.getBankrupt() || buyer.getBankrupt()) {
         return false;
     }
 
     return property.getOwner() == &seller &&
            price >= 0 && buyer.getCash() >= price &&
-           price <= numeric_limits<Money>::max() - seller.getCash() &&
+           price <= numeric_limits<int>::max() - seller.getCash() &&
            canTradeBuilding(property, board);
 }
 
@@ -254,7 +253,7 @@ bool Economy::applyTrade(const TradeOffer &offer, const Board &board,
 }
 
 // Game calls these after validation and acceptance, with cash and ownership unchanged since validation.
-void Economy::tradePropertyForCash(Player &seller, Player &buyer, Ownable &property, Money price, const Board &board) {
+void Economy::tradePropertyForCash(Player &seller, Player &buyer, Ownable &property, int price, const Board &board) {
     buyer.payMoney(price);
     seller.receiveMoney(price);
     property.setOwner(&buyer);
@@ -265,8 +264,8 @@ void Economy::swapProperties(Player &first, Ownable &firstProp, Player &second, 
     secondProp.setOwner(&first);
 }
 
-Money Economy::calculateNetWorth(const Player &owner, const Board &board) {
-    Money total = owner.getCash();
+int Economy::calculateNetWorth(const Player &owner, const Board &board) {
+    int total = owner.getCash();
 
     // Iterate through the entire list of owned properties, add the total purchase cost to it
     for (const Ownable *property : board.getOwnedProperties(owner)) {
@@ -289,13 +288,13 @@ Economy::TuitionOffer Economy::quoteTuition(const Player &player, const Board &b
     return {FLAT_TUITION, calculateNetWorth(player, board) / TUITION_PERCENT_DIVISOR};
 }
 
-bool Economy::canDeclareBankruptcy(const Player &debtor, Money amountOwed) {
+bool Economy::canDeclareBankruptcy(const Player &debtor, int amountOwed) {
     return !debtor.getBankrupt() && debtor.getCash() < amountOwed;
 }
 
 Economy::BankruptcyResult Economy::settleBankruptcy(Player &debtor, Player *creditor, Board &board) {
     BankruptcyResult result;
-    Money cash = debtor.getCash();
+    int cash = debtor.getCash();
 
     // If the creditor is not bank, ie they landed on someones building
     debtor.payMoney(cash);
@@ -342,4 +341,122 @@ Economy::BankruptcyResult Economy::settleBankruptcy(Player &debtor, Player *cred
     // Set player to bankrupt
     debtor.setBankrupt(true);
     return result;
+}
+
+Economy::DebtManager::DebtManager(): mortgageTransfers{}, paymentDebtor{nullptr}, paymentCreditor{nullptr}, amountOwed{0}, mortgageFeePaid{false} {}
+
+void Economy::DebtManager::requestPayment(Player &player, int amount, Player *creditor) {
+    if (paymentDebtor == nullptr && !tryPayment(player, amount, creditor)) {
+        paymentDebtor = &player;
+        paymentCreditor = creditor;
+        amountOwed = amount;
+    }
+}
+
+Player *Economy::DebtManager::tryPayDebt() {
+    while (!mortgageTransfers.empty()) {
+        const MortgageTransfer &transfer = mortgageTransfers.front();
+        const int result = processMortgageTransfer(
+            *transfer.recipient, *transfer.property, mortgageFeePaid);
+
+        if (result == MORTGAGE_TRANSFER_NEEDS_PAYMENT) {
+            return nullptr;
+        }
+        if (result == MORTGAGE_TRANSFER_OFFER_UNMORTGAGE) {
+            mortgageFeePaid = true;
+            return nullptr;
+        }
+
+        mortgageTransfers.erase(mortgageTransfers.begin());
+        mortgageFeePaid = false;
+    }
+
+    Player *debtor = paymentDebtor;
+    if (debtor == nullptr || !tryPayment(*debtor, amountOwed, paymentCreditor)) {
+        return nullptr;
+    }
+
+    paymentDebtor = nullptr;
+    paymentCreditor = nullptr;
+    amountOwed = 0;
+    return debtor;
+}
+
+Player *Economy::DebtManager::mortgageFeeDebtor() const {
+    if (mortgageTransfers.empty() || mortgageFeePaid) {
+        return nullptr;
+    }
+    return mortgageTransfers.front().recipient;
+}
+
+Player *Economy::DebtManager::getPaymentDebtor() const {
+    if (Player *recipient = mortgageFeeDebtor()) {
+        return recipient;
+    }
+    return paymentDebtor;
+}
+
+Player *Economy::DebtManager::getPaymentCreditor() const {
+    if (mortgageFeeDebtor() != nullptr) {
+        return nullptr; // The mortgage transfer fee is owed to the bank.
+    }
+    return paymentCreditor;
+}
+
+int Economy::DebtManager::getAmountOwed() const {
+    if (mortgageFeeDebtor() != nullptr) {
+        return mortgageFee(*mortgageTransfers.front().property);
+    }
+    return amountOwed;
+}
+
+void Economy::DebtManager::queueMortgageTransfers(const vector<Ownable *> &properties) {
+    for (Ownable *property : properties) {
+        mortgageTransfers.push_back(MortgageTransfer{property, property->getOwner()});
+    }
+}
+
+const Ownable *Economy::DebtManager::getMortgageTransfer() const {
+    if (!mortgageFeePaid || mortgageTransfers.empty()) {
+        return nullptr;
+    }
+    return mortgageTransfers.front().property;
+}
+
+bool Economy::DebtManager::answerMortgageTransfer(bool unmortgageProperty) {
+    if (getMortgageTransfer() == nullptr) {
+        return false;
+    }
+
+    const MortgageTransfer &transfer = mortgageTransfers.front();
+    if (unmortgageProperty && !unmortgage(*transfer.recipient, *transfer.property, true)) {
+        return false;
+    }
+
+    mortgageTransfers.erase(mortgageTransfers.begin());
+    mortgageFeePaid = false;
+    return true;
+}
+
+void Economy::DebtManager::clearBankruptPlayer(Player &player) {
+    if (paymentDebtor == &player) {
+        paymentDebtor = nullptr;
+        paymentCreditor = nullptr;
+        amountOwed = 0;
+    } else if (paymentCreditor == &player) {
+        paymentCreditor = nullptr;
+    }
+
+    if (!mortgageTransfers.empty() && mortgageTransfers.front().recipient == &player) {
+        mortgageFeePaid = false;
+    }
+
+    vector<MortgageTransfer>::iterator transfer = mortgageTransfers.begin();
+    while (transfer != mortgageTransfers.end()) {
+        if (transfer->recipient == &player) {
+            transfer = mortgageTransfers.erase(transfer);
+        } else {
+            ++transfer;
+        }
+    }
 }

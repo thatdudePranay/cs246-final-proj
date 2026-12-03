@@ -15,7 +15,7 @@ export class Auction {
     vector<Player *> bidders;   
 
     Player *highestBidder;      
-    Money highestBid;
+    int highestBid;
 
     size_t turn;  // has to be size_t instead of int bc type of bidders.size() is size_t              
 
@@ -27,11 +27,11 @@ export class Auction {
     // getters
     Player *getBidder() const;
     Player *getWinner() const;   
-    Money getWinningBid() const;
+    int getWinningBid() const;
 
     bool isOver() const;
 
-    bool placeBid(Player &player, Money amount);
+    bool placeBid(Player &player, int amount);
     bool withdraw(Player &player);
 
     void bidding(istream &in, ostream &out);

@@ -25,7 +25,7 @@ export class Board{
   public:
     struct Movement {
         int destination;
-        Money osapBonus;
+        int osapBonus;
     };
 
     Board();
@@ -38,7 +38,7 @@ export class Board{
     vector<const Ownable *> getOwnedProperties(const Player &owner) const;
     int countResidencesOwned(const Player &owner) const;
     int countGymsOwned(const Player &owner) const;
-    Movement calculateMovement(int position, long long steps) const;
+    Movement calculateMovement(int position, int steps) const;
 
     int getSize() const;
 
