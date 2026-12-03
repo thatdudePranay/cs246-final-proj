@@ -8,7 +8,7 @@ void Monopoly::addProperty(Ownable *property) {
     properties.push_back(property);
 }
 
-void Monopoly::getName() const {
+string Monopoly::getName() const {
     return name;
 }
 

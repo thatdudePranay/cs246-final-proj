@@ -7,5 +7,5 @@ import GameContext;
 export class SLC : public RandomEvent {
   public:
     SLC(int position);
-    void action(GameContext &game, Player &player);
+    void executeEvent(GameContext &game, Player &player) override;
 };

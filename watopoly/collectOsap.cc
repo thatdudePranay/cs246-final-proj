@@ -9,4 +9,5 @@ export class CollectOsap : public Unownable {
   public:
     CollectOsap(int position);
     void action(GameContext &game, Player &player) override;
+    ~CollectOsap() override;
 };

@@ -7,7 +7,7 @@ import Player;
 
 using namespace std;
 
-export class Monopoly : public Ownable {
+export class Monopoly {
     string name;
     vector <Ownable*> properties;
 
