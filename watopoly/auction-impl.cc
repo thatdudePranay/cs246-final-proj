@@ -108,18 +108,17 @@ bool Auction::withdraw(Player &player) {
     return true;
 }
 void Auction::bidding(istream &in, GameContext &game) {
-
-    game.addMessage(property.getName() + " has been put up for auction.");
-
     while (!isOver()) {
         Player &bidder = *getBidder();
 
+        game.addMessage(property.getName() + " has been put up for auction.");
         string bidMessage = "Current highest bid: $" + to_string(highestBid);
         if (highestBidder != nullptr) {
             bidMessage += " by " + highestBidder->getName();
         }
         game.addMessage(bidMessage + ".");
-        game.addMessage(bidder.getName() + ", enter a higher bid or withdraw.");
+        game.addMessage(bidder.getName() + " has $" + to_string(bidder.getCash()) +
+                        ". Enter a bid amount or withdraw.");
         game.refreshDisplays();
 
         string line;

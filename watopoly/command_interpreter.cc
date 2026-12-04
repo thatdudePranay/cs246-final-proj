@@ -15,6 +15,7 @@ export class CommandInterpreter {
   bool testing; // used to allow/probihit users from using roll(die1, die2) cmd
 
   bool readReply(string &line);
+  void showTurnPrompt();
   void interpret(const string &line);
   void handleTrade(istringstream &args);
   void printAssets(const Player &player);

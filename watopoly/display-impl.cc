@@ -182,7 +182,8 @@ void Display::render() {
     drawPlayers();
     drawLogo();
 
-    cout << "\033[2J\033[H";
+    // Some terminals move the erased screen into scrollback, so clear it afterward.
+    cout << "\033[2J\033[3J\033[H";
     for (const auto &row : canvas) {
         cout << row << '\n';
     }

@@ -24,7 +24,6 @@ import Gym;
 using namespace std;
 
 const int ONE_PERCENT_ODD_INT = 37; // just chosen for fun lol
-const int TIMS_FEE = 50;
 
 const Economy::TuitionOffer &Game::getTuitionOffer() const {
     return pendingTuition;
@@ -107,6 +106,10 @@ void Game::roll() {
     roll(die1, die2);
 }
 
+bool Game::hasRollRemaining() const {
+    return turnController.rollAllowed();
+}
+
 void Game::roll(int die1, int die2) { 
     // Cannot move if there is a pending action
     if (getPaymentDebtor() != nullptr || hasPendingDecision()) {
@@ -114,19 +117,23 @@ void Game::roll(int die1, int die2) {
         return;
     }
 
-    // Check if turncontroller has stopped rolling jjust in case
-    if (!turnController.rollAllowed()) {
+    if (!hasRollRemaining()) {
+        addMessage("Your rolls are finished for this turn. Enter next.");
         return;
     }
 
     Player &current = getPlayer(getCurrentPlayerIndex());
     const int steps = die1 + die2;
+    addMessage(current.getName() + " rolled " + to_string(die1) + " and " + to_string(die2) + " (" + to_string(steps) + " total).");
 
     // Check if they're in tims line, and deal with the logic as needed
     if (current.getInTimsLine()) {
         const int result = turnController.resolveTimsRoll(current, die1, die2);
         if (result == TurnController::TIMS_LEAVE_AND_MOVE) {
+            addMessage(current.getName() + " rolled doubles and left the DC Tims Line.");
             movePlayer(current, steps);
+        } else if (result == TurnController::TIMS_STAY) {
+            addMessage(current.getName() + " stays in the DC Tims Line this turn.");
         }
         return;
     }
@@ -134,9 +141,13 @@ void Game::roll(int die1, int die2) {
     // lets process that roll twin
     const int result = turnController.processRoll(die1, die2);
     if (result == TurnController::ROLL_GO_TO_TIMS) {
+        addMessage("Three doubles in a row end the turn.");
         sendToTims(current);
     } else {
         movePlayer(current, steps);
+        if (result == TurnController::ROLL_MOVE_AGAIN && hasRollRemaining()) {
+            addMessage("Doubles! " + current.getName() + " gets another roll this turn.");
+        }
     }
 }
 
@@ -147,7 +158,9 @@ void Game::nextTurn() {
         return;
     }
 
-    if (!turnController.rollAllowed()) {
+    if (hasRollRemaining()) {
+        addMessage("Enter roll before ending your turn.");
+    } else {
         turnController.advanceTurn();
     }
 }
@@ -162,11 +175,14 @@ void Game::movePlayer(Player &player, int steps) {
     // Check for osap bonus stuff
     if (movement.osapBonus > 0) {
         awardMoney(player, movement.osapBonus);
+        addMessage(player.getName() + " collected $" + to_string(movement.osapBonus) + " for passing Collect OSAP.");
     }
 
     // Set position based on the destination, get the square and do the action
     player.setPosition(movement.destination);
-    board.getSquare(movement.destination).action(*this, player);
+    Square &square = board.getSquare(movement.destination);
+    addMessage(player.getName() + " landed on " + square.getName() + ".");
+    square.action(*this, player);
     notifyObservers(); // notify for board update
 }
 
@@ -190,7 +206,12 @@ void Game::awardMoney(Player &player, int amount) {
 }
 
 void Game::requestPayment(Player &player, int amount, Player *creditor) {
+    const int cashBefore = player.getCash();
     debts.requestPayment(player, amount, creditor);
+    if (player.getCash() < cashBefore) {
+        const string recipient = creditor == nullptr ? "the Bank" : creditor->getName();
+        addMessage(player.getName() + " paid $" + to_string(amount) + " to " + recipient + ".");
+    }
 }
 
 void Game::tryPayDebt() {
@@ -199,6 +220,7 @@ void Game::tryPayDebt() {
         return;
     }
 
+    addMessage(debtor->getName() + " settled the outstanding debt.");
     if (debtor == &getPlayer(getCurrentPlayerIndex()) &&
         turnController.getPendingTimsMove() >= 0) {
         completeTimsRelease(*debtor);
@@ -241,7 +263,8 @@ bool Game::buyOfferedProperty() {
         return false;
     }
 
-    // it all worked, so no more property offered as its bought, return true
+    addMessage(buyer.getName() + " bought " + offeredProperty->getName() + " for $" +
+               to_string(offeredProperty->getPurchaseCost()) + ".");
     offeredProperty = nullptr;
     return true;
 }
@@ -292,22 +315,36 @@ void Game::sendToTims(Player &player) {
 bool Game::leaveTims(bool useCup) {
     const int steps = turnController.getPendingTimsMove();
     Player &player = getPlayer(getCurrentPlayerIndex());
-    if (getPaymentDebtor() != nullptr || !player.getInTimsLine() ||
-        (steps < 0 && !turnController.rollAllowed())) {
+    if (getPaymentDebtor() != nullptr) {
+        addMessage("Resolve the outstanding debt before leaving the DC Tims Line.");
+        return false;
+    }
+    if (!player.getInTimsLine()) {
+        addMessage("pay and cup are only available while in the DC Tims Line.");
+        return false;
+    }
+    if (steps < 0 && !hasRollRemaining()) {
+        addMessage("Your attempt to leave Tims is over for this turn. Enter next.");
         return false;
     }
 
     if (useCup) {
         if (!player.useCup()) {
+            addMessage(player.getName() + " has no Roll Up the Rim cup to use.");
             return false;
         }
+        addMessage(player.getName() + " used a Roll Up the Rim cup.");
     } else if (steps >= 0) {
         requestPayment(player, TIMS_FEE, nullptr);
         if (getPaymentDebtor() != nullptr) {
             return true;
         }
-    } else if (!Economy::tryPayment(player, TIMS_FEE)) {
-        return false;
+    } else {
+        if (!Economy::tryPayment(player, TIMS_FEE)) {
+            addMessage("You need $" + to_string(TIMS_FEE) + " to leave Tims. Try roll for doubles.");
+            return false;
+        }
+        addMessage(player.getName() + " paid $" + to_string(TIMS_FEE) + " to leave Tims.");
     }
 
     completeTimsRelease(player);
@@ -318,6 +355,7 @@ void Game::completeTimsRelease(Player &player) {
     const int steps = turnController.getPendingTimsMove();
     turnController.clearPendingTimsMove();
     player.leaveTimsLine();
+    addMessage(player.getName() + " left the DC Tims Line.");
 
     if (steps >= 0) {
         movePlayer(player, steps);
@@ -383,6 +421,10 @@ const Player *Game::getTradeRecipient() const {
     return pendingTrade.recipient;
 }
 
+const Economy::TradeOffer &Game::getTradeOffer() const {
+    return pendingTrade;
+}
+
 void Game::answerTrade(bool accept) {
     // if theres isn't a pending trade no need
     if (pendingTrade.recipient == nullptr) {
@@ -393,6 +435,7 @@ void Game::answerTrade(bool accept) {
     const Economy::TradeOffer offer = pendingTrade;
     pendingTrade = {};
     if (!accept) {
+        addMessage(offer.recipient->getName() + " rejected the trade.");
         return;
     }
 
@@ -427,6 +470,7 @@ void Game::improve(const string &name, const string &action) {
 
     // Find the current player
     Player &player = actingPlayer();
+    const int cashBefore = player.getCash();
 
     // only do the change in improvement if allowed, if not return
     if ((action != "buy" && action != "sell") || !Economy::changeImprovement(player, *building, action == "buy")) {
@@ -434,6 +478,11 @@ void Game::improve(const string &name, const string &action) {
         return;
     }
 
+    if (action == "buy") {
+        addMessage(player.getName() + " bought an improvement on " + name + " for $" + to_string(cashBefore - player.getCash()) + ".");
+    } else {
+        addMessage(player.getName() + " sold an improvement on " + name + " for $" + to_string(player.getCash() - cashBefore) + ".");
+    }
     tryPayDebt();
     notifyObservers();
 }
@@ -447,6 +496,7 @@ void Game::mortgage(const string &name) {
     // Find the property, and the current player
     Ownable *property = findProperty(name);
     Player &player = actingPlayer();
+    const int cashBefore = player.getCash();
 
     // check if property exists and if player can mortgage it, if cant tell em
     if (property == nullptr || !Economy::mortgage(player, *property)) {
@@ -454,6 +504,7 @@ void Game::mortgage(const string &name) {
         return;
     }
 
+    addMessage(player.getName() + " mortgaged " + name + " for $" + to_string(player.getCash() - cashBefore) + ".");
     tryPayDebt();
     notifyObservers();
 }
@@ -467,13 +518,14 @@ void Game::unmortgage(const string &name) {
     // Find the property, and the current player
     Ownable *property = findProperty(name);
     Player &player = getPlayer(getCurrentPlayerIndex());
+    const int cashBefore = player.getCash();
 
     // check if property exists and if player can unmortgage it, if cant tell em
     if (property == nullptr || !Economy::unmortgage(player, *property)) {
         addMessage("Can't unmortgage " + name + ".");
     }
 
-    // if it passed then that means it properly unmortgaged too yay
+    addMessage(player.getName() + " unmortgaged " + name + " for $" + to_string(cashBefore - player.getCash()) + ".");
 }
 
 void Game::bankrupt() {
@@ -516,6 +568,10 @@ void Game::bankrupt() {
 
 const Player *Game::getPaymentDebtor() const {
     return debts.getPaymentDebtor();
+}
+
+const Player *Game::getPaymentCreditor() const {
+    return debts.getPaymentCreditor();
 }
 
 int Game::getAmountOwed() const {
