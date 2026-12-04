@@ -35,14 +35,14 @@ int Player::getTotalTimsCups() {return totalTimsCups;}
 void Player::setPosition(int newPosition) {position = newPosition;}
 void Player::receiveMoney(int amount) {cash += amount;}
 bool Player::payMoney(int amount) {
-    if (amount > cash) return false;
+    if (amount < 0 || amount > cash) return false;
     cash -= amount;
     return true;
 }
 void Player::setBankrupt(bool status) {bankrupt = status;}
 
 bool Player::receiveCup() {
-    if (totalTimsCups >= 4) return false;
+    if (totalTimsCups >= MAX_TIMS_CUPS) return false;
     timsCups++; 
     totalTimsCups++;
     return true;

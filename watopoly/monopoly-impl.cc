@@ -1,5 +1,9 @@
 module Monopoly;
 
+import <string>;
+import Ownable;
+import Player;
+
 using namespace std;
 
 Monopoly::Monopoly(const string &name) : name{name}, properties{} {}

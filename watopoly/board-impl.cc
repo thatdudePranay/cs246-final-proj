@@ -1,8 +1,14 @@
 module Board;
 
+import <algorithm>;
+import CollectOsap;
+import Gym;
+import Ownable;
+import Player;
+import Residence;
+import Square;
 import <memory>;
 import <vector>;
-import <array>;
 import <string>;
 import <utility>;
 
@@ -121,4 +127,65 @@ int Board::getSize() const {
     return squares.size();
 }
 
+Ownable *Board::getOwnable(int position) {
+    return dynamic_cast<Ownable *>(&getSquare(position));
+}
+
+Ownable *Board::findProperty(const string &name) {
+    // iterate thru all suqares, fnid which square matches the given square name
+    for (const auto &square : squares) {
+        if (square->getName() == name) {
+            return dynamic_cast<Ownable *>(square.get());
+        }
+    }
+    return nullptr;
+}
+
+vector<const Ownable *> Board::getOwnedProperties(const Player &owner) const {
+    // iterate thru all squares in board
+    vector<const Ownable *> properties;
+    for (const auto &square : squares) {
+
+        // cast to see if the property is ownabled
+        const auto *property = dynamic_cast<const Ownable *>(square.get());
+        
+        // if the owner is this user, add to list
+        if (property != nullptr && property->getOwner() == &owner) {
+            properties.push_back(property);
+        }
+    }
+    return properties;
+}
+
+int Board::countResidencesOwned(const Player &owner) const {
+    // Find all owned properties, see how many res r owned
+    const auto properties = getOwnedProperties(owner);
+    return count_if(properties.begin(), properties.end(), [](const Ownable *property) {
+        return dynamic_cast<const Residence *>(property) != nullptr;
+    });
+}
+
+int Board::countGymsOwned(const Player &owner) const {
+    // Find all owned properties, see how many gyms r owned
+    const auto properties = getOwnedProperties(owner);
+    return count_if(properties.begin(), properties.end(), [](const Ownable *property) {
+        return dynamic_cast<const Gym *>(property) != nullptr;
+    });
+}
+
+Board::Movement Board::calculateMovement(int position, int steps) const {
+    const int size = getSize();
+    if (size == 0) {
+        return {-1, 0};
+    }
+
+    // find the destination and then see if it passes OSAP square
+    const int destination = ((position + steps % size + size) % size);
+    int passes = 0;
+    if (steps > 0) {
+        // Landing on OSAP is paid by the square itself
+        passes = (steps - 1) / size + (position + (steps - 1) % size) / size;
+    }
+    return {destination, OSAP_AWARD * passes};
+}
 Board::~Board() = default;

@@ -3,6 +3,8 @@ import <string>;
 
 using namespace std;
 
+export const int MAX_TIMS_CUPS = 4;
+
 export class Player{
     string name;
     char piece; 

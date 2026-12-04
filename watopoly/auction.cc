@@ -1,10 +1,12 @@
 export module Auction;
 
+import GameContext;
 import Player;
 import Ownable;
 import <string>;
 import <vector>;
 import <iostream>;
+import <memory>;
 
 using namespace std;
 
@@ -33,6 +35,21 @@ export class Auction {
     bool placeBid(Player &player, int amount);
     bool withdraw(Player &player);
 
-    void bidding(istream &in, ostream &out);
+    void bidding(istream &in, GameContext &game);
 
+};
+
+export class AuctionQueue {
+    vector<Player *> players;
+    vector<Ownable *> pending;
+    unique_ptr<Auction> active;
+
+  public:
+    void addPlayer(Player &player);
+    void enqueue(const vector<Ownable *> &properties);
+    bool hasPending() const;
+
+    // returns the current active auction, if there isn't one start the next queued auction
+    Auction *getActive();
+    void finish();
 };

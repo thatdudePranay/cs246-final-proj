@@ -10,6 +10,7 @@ export class TurnController {
     int consecutiveDoubles;
     bool canRoll;
     vector<Player*> players;
+    int pendingTimsMove = -1; // when they at third turn and must leave someway, then they move this amnt
 
     public:
         // static constants for the functions to use, so its not magic nums
@@ -27,6 +28,8 @@ export class TurnController {
         bool rollAllowed() const;
         // Helper to stop from rolling, for e.g. if u land on a square that sends u to tims
         void stopRolling();
+        int getPendingTimsMove() const;
+        void clearPendingTimsMove();
 
         // Return -1 if the player goes to Tims, 0 if the player advances, 1 is the player rolls again (use the consts ig)
         int processRoll(int die1, int die2);

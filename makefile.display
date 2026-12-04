@@ -43,7 +43,9 @@ MODULE_SOURCES = $(addprefix $(SRC)/,$(MODULES))
 IMPLEMENTATIONS = $(filter-out \
     $(SRC)/save_manager-impl.cc \
     $(SRC)/economy-impl.cc \
-    $(SRC)/auction-impl.cc, \
+    $(SRC)/auction-impl.cc \
+    $(SRC)/window-impl.cc \
+    $(SRC)/graphics-display-impl.cc, \
     $(wildcard $(SRC)/*-impl.cc))
 
 OBJECTS = $(MODULES:.cc=.o) \
