@@ -62,6 +62,6 @@ all:
 	$(CXX) $(OBJECTS) -lX11 -o $(TARGET)
 
 clean:
-	rm -f *.o $(TARGET)
+	rm -f *.o $(TARG I can afford to like work sureET)
 	rm -rf gcm.cache
     
