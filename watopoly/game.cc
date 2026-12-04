@@ -67,6 +67,7 @@ export class Game : public Subject, public GameContext {
         // A bunch of core gameplay stuff
         void roll();
         void roll(int die1, int die2);
+        bool hasRollRemaining() const;
         void nextTurn();
         bool tryAwardCup(Player &player) override;
         void movePlayer(Player &player, int steps) override;
@@ -78,6 +79,7 @@ export class Game : public Subject, public GameContext {
         int rollDie() override;
 
         // Tims stuff
+        static constexpr int TIMS_FEE = 50;
         void sendToTims(Player &player); 
         bool leaveTims(bool useCup);
         bool hasPendingTimsMove() const;
@@ -108,16 +110,18 @@ export class Game : public Subject, public GameContext {
         // but will then use like economy's stuff fr fr fr
         void trade(const Economy::TradeOffer &offer);        
         const Player *getTradeRecipient() const;
+        const Economy::TradeOffer &getTradeOffer() const;
         void answerTrade(bool accept);
         void improve(const string &property, const string &action);
         void mortgage(const string &property);
         void unmortgage(const string &property);
         void bankrupt();
         const Player *getPaymentDebtor() const;
+        const Player *getPaymentCreditor() const;
         int getAmountOwed() const;
         const Ownable *getMortgageTransfer() const;
         bool answerMortgageTransfer(bool unmortgageProperty);
 
         // wrapper to savemanager stuff
-        void save(const string &filename);
+        // void save(const string &filename);
 };

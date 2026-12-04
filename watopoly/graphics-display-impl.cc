@@ -46,7 +46,7 @@ void GraphicsDisplay::clearCanvas() {
 }
 
 int GraphicsDisplay::getPlayerColour(int playerIndex) const {
-    const array<int, 8> colours{
+    const vector<int> colours{
         Xwindow::Green,
         Xwindow::Blue,
         Xwindow::Red,
@@ -149,7 +149,7 @@ void GraphicsDisplay::drawSquare(const Square &square) {
 
 
 void GraphicsDisplay::drawPlayers() {
-    array<int, 40> occupied{};
+    vector<int> occupied(40, 0);
 
     const auto &players = game.getPlayers();
 

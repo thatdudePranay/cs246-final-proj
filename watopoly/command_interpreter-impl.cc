@@ -9,6 +9,8 @@ import Economy;
 import Game;
 import Ownable;
 import Player;
+import SaveManager;
+import Square;
 
 using namespace std;
 
@@ -28,6 +30,39 @@ bool CommandInterpreter::readReply(string &line) {
     return true;
 }
 
+void CommandInterpreter::showTurnPrompt() {
+    // if current turn requires a debt thing
+    if (const Player *debtor = game.getPaymentDebtor()) {
+        const Player *creditor = game.getPaymentCreditor();
+        const string recipient = creditor == nullptr ? "the Bank" : creditor->getName();
+        game.addMessage(debtor->getName() + " owes $" + to_string(game.getAmountOwed()) + " to " + recipient + " and has $" + to_string(debtor->getCash()) + ".");
+        game.addMessage("Enter mortgage, improve <property> sell, trade, bankrupt, or cmd-help.");
+        return;
+    }
+
+    // commands for normal play
+    const Player &player = game.actingPlayer();
+    const Square &square = game.getBoard().getSquare(player.getPosition());
+    game.addMessage(player.getName() + "'s turn at " + square.getName() + " ($" + to_string(player.getCash()) + ").");
+    if (!game.hasRollRemaining()) {
+        game.addMessage("Enter next to end your turn, or cmd-help for other commands.");
+        return;
+    }
+
+    // commands/messages for tims gameplay
+    if (player.getInTimsLine()) {
+        game.addMessage("Enter roll to try for doubles in the DC Tims Line, or cmd-help for other commands.");
+        if (player.getCash() >= Game::TIMS_FEE) {
+            game.addMessage("Enter pay to leave Tims for $" + to_string(Game::TIMS_FEE) + ".");
+        }
+        if (player.getTimsCups() > 0) {
+            game.addMessage("Enter cup to use a Roll Up the Rim cup and leave Tims.");
+        }
+    } else {
+        game.addMessage("Enter roll to move, or cmd-help for other commands.");
+    }
+}
+
 void CommandInterpreter::run() {
     string line;
 
@@ -45,7 +80,14 @@ void CommandInterpreter::run() {
         // Game supplies the name and price for the prompt
         // Check if we want to prompt for a purchase offer
         if (auto offer = game.getPurchaseOffer()) {
-            game.addMessage("Buy " + offer->getName() + " for $" + to_string(offer->getPurchaseCost()) + "? Enter buy or decline.");
+            const Player &buyer = game.actingPlayer();
+            const int price = offer->getPurchaseCost();
+            const bool canAfford = buyer.getCash() >= price;
+            game.addMessage(offer->getName() + " costs $" + to_string(price) + ". " +
+                            buyer.getName() + " has $" + to_string(buyer.getCash()) + ".");
+            game.addMessage(canAfford
+                            ? "Enter buy to purchase it or decline to start an auction."
+                            : "You can't afford it. Enter decline to start an auction.");
 
             if (!readReply(line)) break;
 
@@ -54,15 +96,16 @@ void CommandInterpreter::run() {
             string choice, extra;
 
             if (!(answer >> choice) || (answer >> extra)) {
-                game.addMessage("Please enter buy or decline.");
-            } else if (choice == "buy") {
+                choice.clear();
+            }
+            if (choice == "buy" && canAfford) {
                 if (!game.buyOfferedProperty()) {
-                    game.addMessage("Purchase failed. Enter decline to start an auction.");
+                    game.addMessage("The purchase could not be completed. Enter decline to start an auction.");
                 }
             } else if (choice == "decline") {
                 game.declineOfferedProperty();
             } else {
-                game.addMessage("Please enter buy or decline.");
+                game.addMessage(canAfford ? "Please enter buy or decline." : "Please enter decline.");
             }
 
             // Recheck Game on the next iteration
@@ -72,7 +115,9 @@ void CommandInterpreter::run() {
 
         const Economy::TuitionOffer &tuition = game.getTuitionOffer();
         if (tuition.percentage >= 0) {
-            game.addMessage("Pay $" + to_string(tuition.flat) + " or 10% of net worth ($" + to_string(tuition.percentage) + ")? Enter flat or percent.");
+            game.addMessage(game.currentPlayerName() + ", choose how to pay Tuition.");
+            game.addMessage("Enter flat for $" + to_string(tuition.flat) + " or percent for $" +
+                            to_string(tuition.percentage) + " (10% of net worth).");
             if (!readReply(line)) break;
 
             istringstream answer{line};
@@ -88,19 +133,29 @@ void CommandInterpreter::run() {
 
         // If they're on third turn in tims, they gottttta leave
         if (game.hasPendingTimsMove()) {
-            game.addMessage("Enter pay or cup to leave Tims.");
+            const bool hasCup = game.actingPlayer().getTimsCups() > 0;
+            const string payment = "Enter pay for the $" + to_string(Game::TIMS_FEE) + " fee";
+            game.addMessage(game.currentPlayerName() + " must leave Tims after three failed rolls.");
+            game.addMessage(payment + (hasCup ? " or cup to use a Roll Up the Rim cup." : "."));
             if (!readReply(line)) break;
 
-            if (line != "pay" && line != "cup") {
-                game.addMessage("Please enter pay or cup.");
-            } else if (!game.leaveTims(line == "cup")) {
-                game.addMessage("You can't leave Tims with that choice.");
+            istringstream answer{line};
+            string choice, extra;
+            if ((answer >> choice) && !(answer >> extra) && (choice == "pay" || choice == "cup")) {
+                game.leaveTims(choice == "cup");
+            } else {
+                game.addMessage("Choose how to leave Tims before continuing.");
             }
             continue;
         }
 
         if (const Player *recipient = game.getTradeRecipient()) {
-            game.addMessage(recipient->getName() + ", accept or reject the trade.");
+            const auto &offer = game.getTradeOffer();
+            const string cash = "$" + to_string(offer.cash);
+            const string give = offer.give == nullptr ? cash : offer.give->getName();
+            const string receive = offer.receive == nullptr ? cash : offer.receive->getName();
+            game.addMessage(offer.offerer->getName() + " offers " + give + " for " + recipient->getName() + "'s " + receive + ".");
+            game.addMessage(recipient->getName() + ", enter accept or reject.");
             if (!readReply(line)) break;
 
             istringstream answer{line};
@@ -115,7 +170,8 @@ void CommandInterpreter::run() {
         }
 
         if (const Ownable *property = game.getMortgageTransfer()) {
-            game.addMessage(property->getOwner()->getName() + ", " + property->getName() + " is mortgaged. Enter unmortgage or keep.");
+            game.addMessage(property->getOwner()->getName() + " received " + property->getName() + " with a mortgage.");
+            game.addMessage("Enter unmortgage to pay the principal now, or keep to leave it mortgaged.");
             if (!readReply(line)) break;
 
             istringstream answer{line};
@@ -129,11 +185,7 @@ void CommandInterpreter::run() {
             continue;
         }
 
-        if (const Player *debtor = game.getPaymentDebtor()) {
-            game.addMessage(debtor->getName() + " owes $" + to_string(game.getAmountOwed()) + ". Mortgage, sell improvements, trade, or declare bankruptcy.");
-        } else {
-            game.addMessage(game.currentPlayerName() + ", enter a command.");
-        }
+        showTurnPrompt();
         if (!readReply(line)) break;
         interpret(line);
     }
@@ -150,6 +202,12 @@ void CommandInterpreter::interpret(const string &line) {
     string cmd;
 
     if (!(iss >> cmd)) { // if line is blank or only whitespace
+        return;
+    }
+
+    const bool hasDebt = game.getPaymentDebtor() != nullptr;
+    if (hasDebt && (cmd == "roll" || cmd == "next" || cmd == "pay" || cmd == "cup" || cmd == "unmortgage" || cmd == "save")) {
+        game.addMessage("Resolve the outstanding debt before using " + cmd + ".");
         return;
     }
 
@@ -186,17 +244,22 @@ void CommandInterpreter::interpret(const string &line) {
     } else if (cmd == "next") {
         game.nextTurn();
     } else if (cmd == "pay" || cmd == "cup") {
-        if (!game.leaveTims(cmd == "cup")) {
-            game.addMessage("You can't leave Tims with that choice.");
+        string extra;
+        if (iss >> extra) {
+            game.addMessage("Enter " + cmd + " by itself.");
+        } else {
+            game.leaveTims(cmd == "cup");
         }
     } else if (cmd == "trade") {
         handleTrade(iss);
     } else if (cmd == "improve") {
         string property, action;
         if (iss >> property >> action && (action == "buy" || action == "sell")) {
-            game.improve(property, action);
-            // improve must check property's ownership, owner has funds to buy if buy, and which improvements have been made
-
+            if (hasDebt && action == "buy") {
+                game.addMessage("Resolve the outstanding debt before buying improvements.");
+            } else {
+                game.improve(property, action);
+            }
         } else {
             game.addMessage("Improve commands are: improve <property> buy/sell");
         }
@@ -231,14 +294,31 @@ void CommandInterpreter::interpret(const string &line) {
     } else if (cmd == "save") {
         string filename;
         if (iss >> filename) {
-            game.save(filename);
-            
+            SaveManager saveManager;
+            ostringstream details;
+            if (saveManager.save(game, filename, details)) {
+                game.addMessage("Game successfully saved to " + filename + ".");
+            } else {
+                istringstream errors{details.str()};
+                string message;
+                getline(errors, message);
+                game.addMessage(message.empty() ? "Failed to save game." : message);
+            }
         } else {
             game.addMessage("Save command is: save <filename>");
         }
     } else if (cmd == "cmd-help") {
-        game.addMessage("roll, next, pay, cup, trade <name> <give> <receive>, improve <property> buy/sell");
-        game.addMessage("mortgage <property>, unmortgage <property>, bankrupt, assets, all, save <filename>");
+        game.addMessage("assets shows your holdings. all shows everyone's.");
+        if (hasDebt) {
+            game.addMessage("Raise money with mortgage <property>, improve <property> sell,");
+            game.addMessage("or trade <name> <give> <receive>. Enter bankrupt to drop out.");
+        } else {
+            if (testing && game.hasRollRemaining()) {
+                game.addMessage("In testing mode, roll <die1> <die2> uses the given dice.");
+            }
+            game.addMessage("trade <name> <give> <receive>, improve <property> buy or sell");
+            game.addMessage("mortgage <property>, unmortgage <property>, save <filename>");
+        }
     }
     else {
         game.addMessage("Unknown command: " + cmd + ". Enter cmd-help for valid commands.");
