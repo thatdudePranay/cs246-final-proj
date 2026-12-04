@@ -2,7 +2,7 @@
 CXX = /usr/local/bin/g++-15.2.0 -std=c++20 -fmodules-ts -Wall
 CXXH = /usr/local/bin/g++-15.2.0 -std=c++20 -fmodules-ts -c -x c++-system-header
 
-TARGET = watopoly-game
+TARGET = watopoly
 SRC = watopoly
 
 HEADERS = iostream string sstream stdexcept exception utility memory vector optional algorithm random chrono fstream cstdlib
