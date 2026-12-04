@@ -88,6 +88,12 @@ void Display::drawSquare(const Square &square) {
 void Display::drawPlayers() {
     for (const auto &playerPtr : game.getPlayers()) {
         const Player &player = *playerPtr;
+
+        // Hide the player on board if they bankrupt
+        if (player.getBankrupt()) {
+            continue;
+        }
+
         int row;
         int col;
         getTileCoordinates(player.getPosition(), row, col);

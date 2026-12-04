@@ -471,7 +471,7 @@ void Game::improve(const string &name, const string &action) {
 
     // If it aint academic building tell em to choose one fuhh
     if (building == nullptr) {
-        addMessage("Choose an academic building.");
+        addMessage("Only academic buildings can be improved.");
         return;
     }
 
@@ -554,7 +554,12 @@ void Game::bankrupt() {
     const auto result = Economy::settleBankruptcy(*debtor, creditor, board);
     debts.clearBankruptPlayer(*debtor);
 
+    // Give messages
     addMessage(debtor->getName() + " declared bankruptcy.");
+    if (creditor != nullptr) {
+        addMessage(creditor->getName() + " received all of " + debtor->getName() + "'s assets, including cash, properties, and Tims cups.");
+    }
+    
     const bool gameOver = isOver();
     if (debtor == &getPlayer(getCurrentPlayerIndex())) {
         // discard the current player's saved Tims move and advance if play continues

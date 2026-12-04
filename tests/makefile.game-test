@@ -1,15 +1,16 @@
-# run via:
 # make -f makefile.game-test check
+# make -f makefile.game-test memcheck
 
 CXX = /usr/local/bin/g++-15.2.0
-CXXFLAGS = -std=c++20 -fmodules-ts -Wall
+CXXFLAGS = -std=c++20 -fmodules-ts -Wall -g
+VALGRIND ?= valgrind
 
 TARGET = watopoly-checks
 SRC = watopoly
 MAIN = tests/main.cc
 BUILD_DIR = .build/game-test
 
-HEADERS = algorithm array iostream limits memory sstream string utility vector
+HEADERS = iostream string sstream stdexcept exception utility memory vector optional algorithm random chrono fstream cstdlib
 
 MODULES = observer.cc \
           subject.cc \
@@ -37,32 +38,37 @@ MODULES = observer.cc \
           economy.cc \
           auction.cc \
           game.cc \
+          save_manager.cc \
           display.cc \
           command_interpreter.cc
 
 MODULE_SOURCES = $(addprefix $(SRC)/,$(MODULES))
 IMPLEMENTATIONS = $(filter-out \
-    $(SRC)/save_manager-impl.cc \
     $(SRC)/window-impl.cc \
     $(SRC)/graphics-display-impl.cc, \
     $(wildcard $(SRC)/*-impl.cc))
 
-OBJECTS = $(MODULES:.cc=.o) $(notdir $(IMPLEMENTATIONS:.cc=.o)) main.o
-.PHONY: all check clean
+OBJECTS = $(MODULES:.cc=.o) $(notdir $(IMPLEMENTATIONS:.cc=.o)) test-main.o
+.PHONY: all check memcheck clean
 
 all:
 	mkdir -p "$(BUILD_DIR)"
 	cd "$(BUILD_DIR)" && \
+	    $(RM) -r gcm.cache && \
 	    $(CXX) $(CXXFLAGS) -c -x c++-system-header $(HEADERS) && \
 	    $(CXX) $(CXXFLAGS) -c $(foreach source,$(MODULE_SOURCES),"$(abspath $(source))") && \
-	    $(CXX) $(CXXFLAGS) -c $(foreach source,$(IMPLEMENTATIONS),"$(abspath $(source))") "$(abspath $(MAIN))" && \
+	    $(CXX) $(CXXFLAGS) -c $(foreach source,$(IMPLEMENTATIONS),"$(abspath $(source))") && \
+	    $(CXX) $(CXXFLAGS) -c "$(abspath $(MAIN))" -o test-main.o && \
 	    $(CXX) $(CXXFLAGS) $(OBJECTS) -o "$(abspath $(TARGET))"
 
-check: tests/main.cc
-	$(MAKE) -f makefile.game-test MAIN=tests/main.cc TARGET=watopoly-checks all
-	./watopoly-checks
+check: all
+	"$(abspath $(TARGET))"
+
+memcheck: all
+	$(VALGRIND) --leak-check=full --show-leak-kinds=all --error-exitcode=99 \
+	    --log-file="$(BUILD_DIR)/valgrind.log" "$(abspath $(TARGET))"
 
 clean:
 	$(RM) -- "$(TARGET)"
-	$(RM) -r -- .build/game-test
+	$(RM) -r -- "$(BUILD_DIR)"
 

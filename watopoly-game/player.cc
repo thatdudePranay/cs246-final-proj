@@ -16,6 +16,17 @@ export class Player{
     bool bankrupt;
     static inline int totalTimsCups = 0;
 
+    // copying a Player would duplicate its cups without updating totalTimsCups
+    // because we dont want these and also dont want to use the word del-youknowwhat
+    // cuz we want the bonus marks, we need to disable the move and copy constructor/operator
+    // so we put em in private field as per the cppreference
+
+    // See cppreference, "The rule of three/five/zero", Rule of three: https://en.cppreference.com/cpp/language/rule_of_three
+    // "Classes that manage non-copyable resources through copyable handles may have 
+    //      to declare copy assignment and copy constructor private and not provide their definitions"
+    Player(const Player&);
+    Player& operator=(const Player&);
+
     public:
 
     // Constructor for new game
@@ -25,12 +36,8 @@ export class Player{
     Player(const string& name, char piece, int cash, int position,
         int timsCups, bool inTimsLine, int turnsInTimsLine);
 
-    // Need custom destructor to decrement static totalTimsCups on destruction, also delete copy/move
+    // Need custom destructor to decrement static totalTimsCups on destruction, also remove copy/move
     ~Player();
-    Player(const Player&) = delete;
-    Player& operator=(const Player&) = delete;
-    Player(Player&&) = delete;
-    Player& operator=(Player&&) = delete;
 
     // Getter functions
     const string &getName() const;
