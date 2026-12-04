@@ -2,6 +2,7 @@
 module GraphicsDisplay;
 
 import <string>;
+import <iostream>;
 import <vector>;
 
 import Board;
@@ -303,6 +304,7 @@ void GraphicsDisplay::render() {
     drawPlayers();
     drawMessages();
     window.flush();
+    cout << "\033[2J\033[3J\033[H> " << flush;
 }
 
 void GraphicsDisplay::notify() {
