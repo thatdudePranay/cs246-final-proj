@@ -162,87 +162,10 @@ bool SaveManager::load(Game &game, const string &filename, ostream &out) {
 
             if (inLine == 1) {
                 inTimsLine = true;
-                
-                if (!(file >> turnsInTimsLine) || turnsInTimsLine < 0 || turnsInTimsLine > 3) {
-                    out << "Invalid Tims Line turn count." << endl;
-                    return false;
-                }
+                file >> turnsInTimsLine;
             }
         }
-
-        game.addPlayer(name, piece, cash, position, timsCups, inTimsLine, turnsInTimsLine);
-
+        
+        
     }
-
-    // property loading stuff:
-    Board &board = game.getBoard();
-
-    for (int i = 0; i < board.getSize(); ++i) {
-        Square &square = board.getSquare(i);
-        Ownable *property = dynamic_cast<Ownable *>(&square);
-
-        if (property == nullptr) {
-            continue;
-        }
-        string propertyName;
-        string ownerName;
-        int improvements;
-
-        if (!(file >> propertyName >> ownerName >> improvements)) {
-            out << "Invalid property data." << endl;
-            return false;
-        }
-
-        if (propertyName != property->getName()) {
-            out << "Unexpected property: " << propertyName << endl;
-            return false;
-        }
-
-        AcademicBuilding *building = dynamic_cast<AcademicBuilding *>(property);
-
-        if (building != nullptr) {
-            if (improvements < -1 || improvements > 5) {
-                out << "Invalid improvements count." << endl;
-                return false;
-            }
-        } else if (improvements != -1 && improvements != 0) {
-            out << "Invalid improvements for non-academic property." << endl;
-            return false;
-        }
-
-        // prop wonehship
-        if (ownerName == "BANK") {
-            property->setOwner(nullptr);
-        } else {
-            Player *owner = nullptr;
-
-            for (int j = 0; j < game.getNumPlayers(); ++j) {
-                if (game.getPlayer(j).getName() == ownerName) {
-                    owner = &game.getPlayer(j);
-                    break;
-                }
-            }
-
-            if (owner == nullptr) {
-                out << "Invalid property owner: " << ownerName << endl;
-                return false;
-            }
-
-            property->setOwner(owner);
-        }
-
-        // restore mortgage status;
-        property->setMortgaged(improvements == -1);
-
-        // improvements
-        if (building != nullptr) {
-            if(improvements == -1) {
-                building->setImprovements(0);
-            } else {
-            building->setImprovements(improvements);
-            }
-        }
-    }
-    
-    return true;
 } 
