@@ -68,6 +68,14 @@ int main(int argc, char* argv[]) {
             cout << "Invalid number of players." << endl;
         }
         const string validPieces = "GBDPS$LT";
+        string pieceList;
+        for (char piece : validPieces) {
+            if (!pieceList.empty()) {
+                pieceList += ", ";
+            }
+            pieceList += piece;
+        }
+        cout << "Valid pieces are: " << pieceList << '\n';
 
         // now intalizing players
         for (int i = 0; i < numPlayers; ++i) {
@@ -95,7 +103,7 @@ int main(int argc, char* argv[]) {
                 }
 
                 if (validPieces.find(piece) == string::npos) {
-                    cout << "Invalid piece. Available piece types: " << validPieces << endl;
+                    cout << "Invalid piece. Available piece types: " << pieceList << endl;
                     continue;
                 }
 
@@ -135,13 +143,6 @@ int main(int argc, char* argv[]) {
         if (graphics != nullptr) {
             game.attach(graphics.get());
         }
-    }
-
-    cout << "\033[2J\033[H";
-    display.render();
-    // command interpreter stuff here and gameplay
-    if (graphics != nullptr) {
-        graphics->render();
     }
 
     CommandInterpreter commands{game, cin, testingEnabled};

@@ -182,14 +182,13 @@ void Display::render() {
     drawPlayers();
     drawLogo();
 
-    cout << "\033[H";
+    cout << "\033[2J\033[H";
     for (const auto &row : canvas) {
         cout << row << '\n';
     }
 
     drawMessages();
 
-    cout << "\033[J";
     cout << "> " << flush;
 }
 

@@ -1,6 +1,5 @@
 module Economy;
 
-import <limits>;
 import <vector>;
 import AcademicBuilding;
 import Board;
@@ -22,10 +21,10 @@ if (!building.getMonopoly()->isOwnedBy(player)) {
 }*/
 
 bool Economy::tryPayment(Player &payer, int amount, Player *creditor) {
-    if (amount < 0 || (creditor != nullptr &&
-                      amount > numeric_limits<int>::max() - creditor->getCash())) {
+    if (amount < 0) {
         return false;
     }
+
     // If you cannot pay, return false, caller will begin bankruptcy procedure
     if (!payer.payMoney(amount)) {
         return false;
@@ -192,7 +191,6 @@ bool Economy::canTradePropertyForCash(Player &seller, Player &buyer, Ownable &pr
 
     return property.getOwner() == &seller &&
            price >= 0 && buyer.getCash() >= price &&
-           price <= numeric_limits<int>::max() - seller.getCash() &&
            canTradeBuilding(property, board);
 }
 
