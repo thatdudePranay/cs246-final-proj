@@ -2,6 +2,7 @@
 module GraphicsDisplay;
 
 import <string>;
+import <iostream>;
 import <vector>;
 
 import Board;
