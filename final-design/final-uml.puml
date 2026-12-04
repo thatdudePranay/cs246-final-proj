@@ -1,0 +1,290 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 60
+
+class Display {
+  + {abstract} notify() : void
+  + render() : void
+}
+class GraphicsDisplay {
+  + {abstract} notify() : void
+  + render() : void
+}
+class Xwindow {
+  + fillRectangle(x: int, y: int, width: int, height: int, colour: int) : void
+  + drawString(x: int, y: int, msg: string, colour: int, fontSize: int) : void
+  + flush() : void
+}
+abstract class Observer {
+  + {abstract} notify() : void
+}
+class Subject {
+  + attach(o: Observer*) : void
+  + detach(o: Observer*) : void
+  # notifyObservers() : void
+}
+
+class SaveManager {
+  + save(game: Game&, filename: const string&, out: ostream&) : bool
+  + load(game: Game&, filename: const string&, out: ostream&) : bool
+}
+class CommandInterpreter {
+  + run() : void
+}
+class Game {
+  + {static} TIMS_FEE : int = 50
+  + roll() : void
+  + roll(die1: int, die2: int) : void
+  + nextTurn() : void
+  + {abstract} movePlayer(player: Player&, steps: int) : void
+  + {abstract} sendToTims(player: Player&) : void
+  + leaveTims(useCup: bool) : bool
+  + buyOfferedProperty() : bool
+  + declineOfferedProperty() : void
+  + payTuition(payPercentage: bool) : void
+  + finishAuction() : void
+  + trade(offer: const Economy::TradeOffer&) : void
+  + answerTrade(accept: bool) : void
+  + improve(property: const string&, action: const string&) : void
+  + mortgage(property: const string&) : void
+  + unmortgage(property: const string&) : void
+  + tryPayDebt() : void
+  + answerMortgageTransfer(unmortgageProperty: bool) : bool
+  + bankrupt() : void
+  + {abstract} awardMoney(player: Player&, amount: int) : void
+  + {abstract} requestPayment(player: Player&, amount: int, creditor: Player*) : void
+  + {abstract} offerPurchase(position: int) : void
+  + {abstract} offerTuitionChoice(player: Player&) : void
+  + {abstract} countResidencesOwned(player: const Player&) : int
+  + {abstract} countGymsOwned(player: const Player&) : int
+  + {abstract} rollDie() : int
+  + {abstract} randomInt(low: int, high: int) : int
+  + {abstract} tryAwardCup(player: Player&) : bool
+  + {abstract} addMessage(message: const string&) : void
+  + {abstract} refreshDisplays() : void
+  + {abstract} clearMessages() : void
+}
+
+abstract class GameContext {
+  + {abstract} movePlayer(player: Player&, steps: int) : void
+  + {abstract} sendToTims(player: Player&) : void
+  + {abstract} awardMoney(player: Player&, amount: int) : void
+  + {abstract} requestPayment(player: Player&, amount: int, creditor: Player* = nullptr) : void
+  + {abstract} offerPurchase(position: int) : void
+  + {abstract} offerTuitionChoice(player: Player&) : void
+  + {abstract} countResidencesOwned(player: const Player&) : int
+  + {abstract} countGymsOwned(player: const Player&) : int
+  + {abstract} rollDie() : int
+  + {abstract} randomInt(low: int, high: int) : int
+  + {abstract} tryAwardCup(player: Player&) : bool
+  + {abstract} addMessage(message: const string&) : void
+  + {abstract} refreshDisplays() : void
+  + {abstract} clearMessages() : void
+}
+
+class Player {
+  + payMoney(amount: int) : bool
+  + receiveMoney(amount: int) : void
+  + receiveCup() : bool
+  + useCup() : bool
+  + enterTimsLine() : void
+  + recordFailedTimsRoll() : void
+  + leaveTimsLine() : void
+}
+class RandomGenerator {
+  + randomInt(low: int, high: int) : int
+}
+
+class TurnController {
+  + processRoll(die1: int, die2: int) : int
+  + advanceTurn() : void
+  + resolveTimsRoll(player: Player&, die1: int, die2: int) : int
+}
+
+class Auction {
+  + getWinner() : Player*
+  + isOver() : bool
+  + placeBid(player: Player&, amount: int) : bool
+  + withdraw(player: Player&) : bool
+  + bidding(in: istream&, game: GameContext&) : void
+}
+class AuctionQueue {
+  + addPlayer(player: Player&) : void
+  + enqueue(properties: const vector<Ownable*>&) : void
+  + finish() : void
+}
+
+package Economy <<namespace>> {
+  class "Economy" as EconomyClass <<utility>> {
+    + {static} tryPayment(payer: Player&, amount: int, creditor: Player* = nullptr) : bool
+    + {static} buyProperty(buyer: Player&, property: Ownable&, price: int) : bool
+    + {static} mortgageFee(property: const Ownable&) : int
+    + {static} mortgage(owner: Player&, property: Ownable&) : bool
+    + {static} unmortgage(owner: Player&, property: Ownable&, immediatelyAfterTransfer: bool = false) : bool
+    + {static} processMortgageTransfer(recipient: Player&, property: Ownable&, feePaid: bool) : int
+    + {static} canTradeBuilding(property: const Ownable&, board: const Board&) : bool
+    + {static} changeImprovement(owner: Player&, property: Ownable&, buy: bool) : bool
+    + {static} canTrade(offer: const TradeOffer&, board: const Board&) : bool
+    + {static} applyTrade(offer: const TradeOffer&, board: const Board&, mortgagedTransfers: vector<Ownable*>&) : bool
+    + {static} canTradePropertyForCash(seller: Player&, buyer: Player&, property: Ownable&, price: int, board: const Board&) : bool
+    + {static} canSwapProperties(first: Player&, firstProp: Ownable&, second: Player&, secondProp: Ownable&, board: const Board&) : bool
+    + {static} tradePropertyForCash(seller: Player&, buyer: Player&, property: Ownable&, price: int, board: const Board&) : void
+    + {static} swapProperties(first: Player&, firstProp: Ownable&, second: Player&, secondProp: Ownable&, board: const Board&) : void
+    + {static} calculateNetWorth(owner: const Player&, board: const Board&) : int
+    + {static} quoteTuition(player: const Player&, board: const Board&) : TuitionOffer
+    + {static} canDeclareBankruptcy(debtor: const Player&, amountOwed: int) : bool
+    + {static} settleBankruptcy(debtor: Player&, creditor: Player*, board: Board&) : BankruptcyResult
+  }
+
+  class BankruptcyResult <<struct>> {
+    + propToAuction : vector<Ownable*>
+    + mortPropTransfer : vector<Ownable*>
+    + mortgageFees : int
+  }
+
+  class TradeOffer <<struct>> {
+    + offerer : Player*
+    + recipient : Player*
+    + give : Ownable*
+    + receive : Ownable*
+    + cash : int
+  }
+
+  class TuitionOffer <<struct>> {
+    + flat : int
+    + percentage : int
+  }
+
+  class DebtManager {
+    + requestPayment(player: Player&, amount: int, creditor: Player*) : void
+    + tryPayDebt() : Player*
+    + queueMortgageTransfers(properties: const vector<Ownable*>&) : void
+    + answerMortgageTransfer(unmortgageProperty: bool) : bool
+    + clearBankruptPlayer(player: Player&) : void
+  }
+
+  EconomyClass ..> BankruptcyResult
+  EconomyClass ..> TradeOffer
+  EconomyClass ..> TuitionOffer
+}
+
+
+class Board {
+  + findProperty(name: const string&) : Ownable*
+  + getOwnedProperties(owner: const Player&) : vector<const Ownable*>
+  + countResidencesOwned(owner: const Player&) : int
+  + countGymsOwned(owner: const Player&) : int
+  + calculateMovement(position: int, steps: int) : Movement
+}
+
+class Monopoly {
+  + addProperty(property: Ownable*) : void
+  + isOwnedBy(player: const Player&) : bool
+}
+abstract class Square {
+  + {abstract} action(game: GameContext&, player: Player&) : void
+  + {abstract} isOwnable() : bool
+}
+abstract class Ownable {
+  # {abstract} calculateFee(game: GameContext&) : int
+  + {abstract} action(game: GameContext&, player: Player&) : void
+  + {abstract} isOwnable() : bool
+}
+
+abstract class Unownable
+
+class AcademicBuilding {
+  + {abstract} buildImprovement() : void
+  + sellImprovement() : void
+  # {abstract} calculateFee(game: GameContext&) : int
+}
+class Residence {
+  # {abstract} calculateFee(game: GameContext&) : int
+}
+class Gym {
+  # {abstract} calculateFee(game: GameContext&) : int
+}
+class CollectOsap {
+  + {abstract} action(game: GameContext&, player: Player&) : void
+}
+class GoToTims {
+  + {abstract} action(game: GameContext&, player: Player&) : void
+}
+class Tuition {
+  + {abstract} action(game: GameContext&, player: Player&) : void
+}
+class CoopFee {
+  + {abstract} action(game: GameContext&, player: Player&) : void
+}
+class GooseNesting {
+  + {abstract} action(game: GameContext&, player: Player&) : void
+}
+class TimsLine {
+  + {abstract} action(game: GameContext&, player: Player&) : void
+}
+abstract class RandomEvent {
+  - {abstract} executeEvent(game: GameContext&, player: Player& ) : void
+  + {abstract} action(game: GameContext&, player: Player&) : void {leaf}
+}
+class SLC {
+  - {abstract} executeEvent(game: GameContext&, player: Player& ) : void
+}
+class NeedlesHall {
+  - {abstract} executeEvent(game: GameContext&, player: Player& ) : void
+}
+
+Display -down-> Game
+GraphicsDisplay -down-> Game
+GraphicsDisplay *-right- "1" Xwindow
+SaveManager .down.> Game
+CommandInterpreter -down-> Game
+CommandInterpreter .right.> SaveManager
+
+Game *-down- Board
+Game *-down- "2..6" Player
+Game *-down- "1" RandomGenerator
+Game *-down- "1" TurnController
+Game *-down- "1" AuctionQueue
+Game *-down- "1" DebtManager
+Game .down.> EconomyClass
+
+AuctionQueue *-down- "0..1" Auction
+AuctionQueue o-down- "*" Ownable : pending
+Auction o-up- "2..6" Player : bidders
+Auction -down-> "1" Ownable : property
+Auction .right.> EconomyClass
+TurnController o-left- "2..6" Player
+
+GameContext <|-left- Game
+Subject <|-down- Game
+Square .up.> GameContext
+
+Subject o-right- "*" Observer
+Observer <|-down- Display
+Observer <|-up- GraphicsDisplay
+
+Board *-left- "8" Monopoly
+Monopoly o-down- "2..3" AcademicBuilding
+AcademicBuilding -up-> "1" Monopoly
+Ownable -up-> "0..1" Player : owner
+
+Board *-down- "40" Square
+
+Square <|-down- Ownable
+Square <|-down- Unownable
+Ownable <|-down- AcademicBuilding
+Ownable <|--down- Residence
+Ownable <|--down- Gym
+Unownable <|-down- CollectOsap
+Unownable <|-down-- GoToTims
+Unownable <|-down---- Tuition
+Unownable <|-down--- CoopFee
+Unownable <|-down-- GooseNesting
+Unownable <|-down-- TimsLine
+Unownable <|-down--- RandomEvent
+RandomEvent <|-down- SLC
+RandomEvent <|-down- NeedlesHall
+@enduml
