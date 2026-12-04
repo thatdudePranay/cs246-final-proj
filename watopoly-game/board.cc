@@ -22,6 +22,15 @@ export class Board{
     vector<unique_ptr<Square>> squares;
     void addAcademicBuilding(const string &name, int position, int purchaseCost, int improvementCost, const vector<int> &tuition, Monopoly *monopoly);
 
+    // dont wanna use del-youknow what to get the bonus so we have the unwanted big 5 in private here
+    // See cppreference, "The rule of three/five/zero", Rule of three: https://en.cppreference.com/cpp/language/rule_of_three
+    // "Classes that manage non-copyable resources through copyable handles may have 
+    //      to declare copy assignment and copy constructor private and not provide their definitions"
+    Board(const Board &other);
+    Board &operator=(const Board &other);
+
+
+
   public:
     struct Movement {
         int destination;
@@ -29,6 +38,7 @@ export class Board{
     };
 
     Board();
+    ~Board();
 
     //gets the square/returns square address to info based on player posn
     Square &getSquare(int position);
@@ -41,9 +51,4 @@ export class Board{
     Movement calculateMovement(int position, int steps) const;
 
     int getSize() const;
-
-    Board(const Board &other) = delete;
-    Board &operator=(const Board &other) = delete;
-
-    ~Board();
 };
