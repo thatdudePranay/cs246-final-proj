@@ -34,14 +34,17 @@ Xwindow::Xwindow(int width, int height) {
     XColor xcolour;
     Colormap cmap;
 
-    char color_vals[16][10] = {
-        "white", "black", "red", "green", "blue", "cyan", "yellow", "magenta", "orange", "brown",
-        "#DCE9D9", "#FAF8ED", "#212827", "#FDD54F", "#35473D", "#A73B3A"
+    const char color_vals[ColourCount][10] = {
+        "white", "black", "red", "green", "blue", "cyan", "yellow", "magenta",
+        "orange", "brown", "#DCE9D9", "#FAF8ED", "#212827", "#FDD54F",
+        "#35473D", "#A73B3A",
+        "#C7E5BA", "#C5DFFF", "#F4BFC5", "#F8D5A9",
+        "#DDCCF3", "#FFF0AA", "#BEE9E7", "#E6D4BC"
     };
 
     cmap = DefaultColormap(d, DefaultScreen(d));
 
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < ColourCount; ++i) {
         if (XParseColor(d, cmap, color_vals[i], &xcolour) && XAllocColor(d, cmap, &xcolour)) {
             colours[i] = xcolour.pixel;
         } else {

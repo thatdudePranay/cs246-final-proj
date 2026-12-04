@@ -117,8 +117,7 @@ void Auction::bidding(istream &in, GameContext &game) {
             bidMessage += " by " + highestBidder->getName();
         }
         game.addMessage(bidMessage + ".");
-        game.addMessage(bidder.getName() + " has $" + to_string(bidder.getCash()) +
-                        ". Enter a bid amount or withdraw.");
+        game.addMessage(bidder.getName() + ", it's your turn. Enter a bid amount or type withdraw. You have $" + to_string(bidder.getCash()) + ".");
         game.refreshDisplays();
 
         string line;

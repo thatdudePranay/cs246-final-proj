@@ -9,7 +9,6 @@ export class Xwindow {
   Window w;
   int s;
   GC gc;
-  unsigned long colours[16];
   XFontStruct *smallFont = nullptr;
   XFontStruct *mediumFont = nullptr;
   XFontStruct *largeFont = nullptr;
@@ -37,7 +36,18 @@ export class Xwindow {
   static constexpr int Gold = 13;
   static constexpr int ForestGreen = 14;
   static constexpr int MortgageRed = 15;
-  static constexpr int ColourCount = 16;
+  
+  // colours for player pieces
+  static constexpr int LightGreen = 16;
+  static constexpr int LightBlue = 17;
+  static constexpr int LightRed = 18;
+  static constexpr int LightOrange = 19;
+  static constexpr int LightPurple = 20;
+  static constexpr int LightYellow = 21;
+  static constexpr int LightCyan = 22;
+  static constexpr int LightBrown = 23;
+  static constexpr int ColourCount = 24;
+
   // Draws a rectangle
   void fillRectangle(int x, int y, int width, int height, int colour=Black);
 

@@ -130,7 +130,6 @@ int main(int argc, char* argv[]) {
     }
 
     Display display{game};
-    game.attach(&display);
 
     unique_ptr<GraphicsDisplay> graphics = nullptr;
     if (graphicsEnabled) {
@@ -144,15 +143,22 @@ int main(int argc, char* argv[]) {
             game.attach(graphics.get());
         }
     }
+    if (!graphics) {
+        game.attach(&display);
+    }
 
     CommandInterpreter commands{game, cin, testingEnabled};
     commands.run();    
-
-    //Detach observers before destruction
-    if (graphics != nullptr) {
-        game.detach(graphics.get());
+    if (game.isOver()) {
+        std::cout << '\n' << game.winnerName() << " is the winner of Watopoly! Congrats!\n";
     }
 
-    game.detach(&display);
+    //Detach observers before destruction
+    if (graphics) {
+        game.detach(graphics.get());
+    } else {
+        game.detach(&display);
+    }
+
     return 0;
 }

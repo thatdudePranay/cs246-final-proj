@@ -47,14 +47,9 @@ void GraphicsDisplay::clearCanvas() {
 
 int GraphicsDisplay::getPlayerColour(int playerIndex) const {
     const vector<int> colours{
-        Xwindow::Green,
-        Xwindow::Blue,
-        Xwindow::Red,
-        Xwindow::Orange,
-        Xwindow::Magenta,
-        Xwindow::Yellow,
-        Xwindow::Cyan,
-        Xwindow::Brown
+        Xwindow::LightGreen, Xwindow::LightBlue, Xwindow::LightRed,
+        Xwindow::LightOrange, Xwindow::LightPurple, Xwindow::LightYellow,
+        Xwindow::LightCyan, Xwindow::LightBrown
     };
 
     return colours[playerIndex % colours.size()];
@@ -152,6 +147,7 @@ void GraphicsDisplay::drawPlayers() {
     vector<int> occupied(40, 0);
 
     const auto &players = game.getPlayers();
+    if (player.getBankrupt()) continue;
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {
         const Player &player = *players[i];
@@ -166,14 +162,15 @@ void GraphicsDisplay::drawPlayers() {
         int y;
 
         getTileCoordinates(position, x, y);
-        int offset = occupied[position]++;
-        if (offset >= 8) { continue; }
-        int pieceX = x + 3 + offset * 10;
-        int pieceY = y + TILE_HEIGHT - 14;
-        int colour = getPlayerColour(i);
-        window.fillRectangle(pieceX, pieceY, 9, 12, Xwindow::Black);
-        window.fillRectangle(pieceX + 1, pieceY + 1, 7, 10, colour);
-        window.drawString(pieceX + 1, pieceY + 10, string(1, player.getPiece()));
+        const int offset = occupied[position]++;
+        if (offset >= 6) continue;
+
+        const int pieceX = x + 4 + offset * 13;
+        const int pieceY = y + TILE_HEIGHT - 16;
+
+        window.fillRectangle(pieceX, pieceY, 12, 15, Xwindow::Black);
+        window.fillRectangle(pieceX + 1, pieceY + 1, 10, 13, getPlayerColour(i));
+        window.drawString(pieceX + 2, pieceY + 12, string(1, player.getPiece()), Xwindow::Black, 16);
     }
 }
 
