@@ -17,10 +17,15 @@ using namespace std;
 CommandInterpreter::CommandInterpreter(Game &game, istream&in, bool testing): game{game}, in{in}, testing{testing} {}
 
 bool CommandInterpreter::readReply(string &line) {
+    // shows prompt and any message already, then refresh
     game.refreshDisplays();
+
+    // puts the players repsonse into line, returns false if not valid
     if (!getline(in, line)) {
         return false;
     }
+    
+    // if successful, clear old messages
     game.clearMessages();
     return true;
 }
