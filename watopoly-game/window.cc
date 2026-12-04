@@ -12,6 +12,10 @@ export class Xwindow {
   XFontStruct *smallFont = nullptr;
   XFontStruct *mediumFont = nullptr;
   XFontStruct *largeFont = nullptr;
+  
+  static constexpr int ColourCount = 24;
+  unsigned long colours[ColourCount];
+  
 
   // dont wanna use del-youknow what to get the bonus so we have the unwanted big 5 in private here
   // See cppreference, "The rule of three/five/zero", Rule of three: https://en.cppreference.com/cpp/language/rule_of_three
@@ -51,7 +55,6 @@ export class Xwindow {
   static constexpr int LightYellow = 21;
   static constexpr int LightCyan = 22;
   static constexpr int LightBrown = 23;
-  static constexpr int ColourCount = 24;
 
   // Draws a rectangle
   void fillRectangle(int x, int y, int width, int height, int colour=Black);
@@ -60,6 +63,5 @@ export class Xwindow {
   void drawString(int x, int y, std::string msg);
   void drawString(int x, int y, std::string msg, int colour, int fontSize);
   void flush();
-  
 };
 

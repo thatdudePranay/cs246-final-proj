@@ -147,10 +147,10 @@ void GraphicsDisplay::drawPlayers() {
     vector<int> occupied(40, 0);
 
     const auto &players = game.getPlayers();
-    if (player.getBankrupt()) continue;
 
     for (int i = 0; i < static_cast<int>(players.size()); ++i) {
         const Player &player = *players[i];
+        if (player.getBankrupt()) continue;
 
         int position = player.getPosition();
 
